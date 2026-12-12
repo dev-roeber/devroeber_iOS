@@ -1,15 +1,17 @@
 # Xcode Cloud → TestFlight einrichten
 
 Einmalig, ca. 15 Minuten. Werte: Team `XAGR3K7XDJ`, Bundle-ID `de.roeber.devroeber`
-(beides in `Config/Shared.xcconfig`).
+(beides direkt im Target gesetzt, nicht im xcconfig – Xcode Cloud verlangt das).
 
-## 1. App-ID anlegen (developer.apple.com)
+**Wichtig:** Den ersten Workflow kann man nur in Xcode auf dem Mac anlegen. Danach lassen sich Workflows auch in App Store Connect im Browser bearbeiten.
+
+## 1. App-ID anlegen (developer.apple.com) – erledigt 2026-12-12
 
 Certificates, Identifiers & Profiles → Identifiers → **+** → App IDs → App →
 Beschreibung „devroeber“, Bundle ID **explizit** `de.roeber.devroeber` → Continue → Register.
 Capabilities vorerst keine. (Associated Domains für Passkeys kommt in v0.2.)
 
-## 2. App in App Store Connect anlegen
+## 2. App in App Store Connect anlegen – erledigt (Apple-ID 6846542256)
 
 Apps → **+** → Neue App → Plattform iOS, Name z. B. „devroeber“ (muss im App Store eindeutig sein,
 sonst „devroeber Hub“), Sprache Deutsch, Bundle-ID `de.roeber.devroeber`, SKU `devroeber-ios`,

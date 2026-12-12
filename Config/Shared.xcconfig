@@ -1,8 +1,7 @@
 // Projektweite Einstellungen für das App-Target.
-// Team und Bundle-ID hier zentral – Xcode Cloud nutzt dieselben Werte.
+// Team (XAGR3K7XDJ) und Bundle-ID (de.roeber.devroeber) stehen bewusst direkt im Xcode-Projekt:
+// Xcode Cloud erkennt das Produkt nur an einer explizit im Target gesetzten Bundle-ID.
 
-DEVELOPMENT_TEAM = XAGR3K7XDJ
-PRODUCT_BUNDLE_IDENTIFIER = de.roeber.devroeber
 MARKETING_VERSION = 0.1.0
 // Xcode Cloud überschreibt die Build-Nummer beim Archivieren automatisch.
 CURRENT_PROJECT_VERSION = 1
