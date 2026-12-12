@@ -1,6 +1,6 @@
 name: CI
 
-# Schnelle Prüfung vor Xcode Cloud. Xcode Cloud bleibt der Weg zu TestFlight.
+# Build + Tests. Die Auslieferung nach TestFlight macht testflight.yml.
 # Hinweis Kosten: macOS-Minuten zählen in privaten Repos 10-fach; daher nur bei PRs und manuell.
 on:
   pull_request:

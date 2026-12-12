@@ -1,7 +1,7 @@
 # devroeber iOS
 
 Native iPhone-App für den devroeber-Hub (https://devroeber.de). SwiftUI, iOS 26, Liquid Glass.
-Auslieferung: GitHub → Xcode Cloud → TestFlight.
+Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. Details: [docs/AUSLIEFERUNG.md](docs/AUSLIEFERUNG.md)
 
 ## Stand v0.1 (Grundgerüst)
 
@@ -17,21 +17,25 @@ Auslieferung: GitHub → Xcode Cloud → TestFlight.
 
 ```
 App/                       @main + Assets (Xcode-Ordner wird automatisch synchronisiert)
-Config/                    Shared.xcconfig (Team, Bundle-ID, Version), Info.plist-Ergänzungen
+Config/                    Shared.xcconfig (Version, Deployment-Target), Info.plist-Ergänzungen, ExportOptions.plist
+                           (Team XAGR3K7XDJ und Bundle-ID de.roeber.devroeber stehen direkt im Xcode-Target)
 Packages/DevroeberKit/     gesamte Logik als Swift Package
   Core          API-Client, Login, Keychain, Modelle (UI-frei, unter Linux testbar)
   ToolKit       ToolModule-Protokoll, Factory, Registry, Tool-Katalog
   DesignSystem  austauschbare Design-Tokens + Bausteine
   WebTools      generisches Web-Modul (WKWebView) + Vollbild-Variante
   AppFeature    App-Shell: Login, Tabs, Übersicht, Status, Einstellungen, Suche
-ci_scripts/                Xcode-Cloud-Skripte
-.github/workflows/ci.yml   Kompilier-/Testlauf bei PRs (Linux-Logiktests + iOS-Simulator)
+ci_scripts/                nur für Xcode Cloud (derzeit nicht genutzt)
+.github/workflows/ci.yml          Build + Tests bei PRs und manuell (Linux-Logiktests + iOS-Simulator)
+.github/workflows/testflight.yml  Archiv + Upload nach TestFlight bei jedem Push auf main
 ```
 
 Mehr: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md) · [docs/NEUES-TOOL.md](docs/NEUES-TOOL.md) ·
-[docs/XCODE-CLOUD.md](docs/XCODE-CLOUD.md)
+[docs/AUSLIEFERUNG.md](docs/AUSLIEFERUNG.md)
 
 ## Tests
+
+- Stand 2026-12-12: 16 Tests grün unter Linux (Swift 6.2) und im iOS-Simulator (Xcode 26.6, GitHub Actions).
 
 - In Xcode: Schema `Devroeber` → Product › Test (CoreTests, ToolKitTests).
 - Ohne Mac (Logik): `docker run --rm -v "$PWD/Packages/DevroeberKit":/pkg -v "$PWD/scripts":/scripts -w /pkg swift:6.2 bash /scripts/linux-test.sh`
