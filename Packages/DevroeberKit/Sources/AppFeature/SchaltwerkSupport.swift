@@ -2,17 +2,7 @@ import SwiftUI
 import Core
 import ToolKit
 import DesignSystem
-
-extension Zone {
-    init(_ zone: ToolZone) {
-        switch zone {
-        case .device: self = .device
-        case .public: self = .public
-        case .tailnet: self = .tailnet
-        case .internal: self = .internal
-        }
-    }
-}
+import WebTools
 
 extension ToolDescriptor {
     /// Zone, über die das iPhone das Tool erreicht (für den Zonen-Tag in Listen).

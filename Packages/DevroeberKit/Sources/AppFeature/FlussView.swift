@@ -2,6 +2,7 @@ import SwiftUI
 import Core
 import ToolKit
 import DesignSystem
+import WebTools
 
 /// Tab 2.3 „Fluss“: der Weg vom iPhone über Caddy und Anmeldung zu den Diensten.
 /// Durchsatz (req/s) und Verlauf liefert der Server noch nicht, sie stehen als „keine Daten“ da.
@@ -87,53 +88,5 @@ struct FlussView: View {
             ZoneTag(zone)
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// Signalweg mit Zonenband: Chips auf goldener Bahn, Auth-Abschnitte rot, Ziel cyan.
-struct SignalPathView: View {
-    @Environment(\.designTokens) private var tokens
-    let hops: [SignalHop]
-    var active = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: tokens.spacing.xs) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 0) {
-                    ForEach(Array(hops.enumerated()), id: \.offset) { index, hop in
-                        if index > 0 {
-                            Rectangle()
-                                .fill(tokens.palette.gold.opacity(active ? 0.9 : 0.4))
-                                .frame(width: 12, height: 1.5)
-                        }
-                        Text(hop.label)
-                            .font(tokens.typography.meta.weight(index == hops.count - 1 ? .bold : .regular))
-                            .foregroundStyle(color(for: hop, last: index == hops.count - 1))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: tokens.radius.chip, style: .continuous)
-                                    .strokeBorder(color(for: hop, last: index == hops.count - 1).opacity(0.5), lineWidth: 0.5)
-                            )
-                    }
-                }
-            }
-            HStack(spacing: 2) {
-                ForEach(Array(hops.enumerated()), id: \.offset) { _, hop in
-                    Zone(hop.zone).color(tokens.palette)
-                        .frame(height: 3)
-                        .clipShape(Capsule())
-                }
-            }
-            .accessibilityHidden(true)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Signalweg: " + hops.map(\.label).joined(separator: ", "))
-    }
-
-    private func color(for hop: SignalHop, last: Bool) -> Color {
-        if hop.isAuth { return tokens.palette.signalRed }
-        if last { return tokens.palette.cyan }
-        return tokens.palette.textSecondary
     }
 }

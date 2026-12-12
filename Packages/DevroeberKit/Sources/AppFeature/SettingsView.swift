@@ -1,9 +1,12 @@
 import SwiftUI
 import Core
 import AppleServices
+import DesignSystem
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.dismiss) private var dismiss
     @State private var confirmLogout = false
     @State private var serviceChecks: [AppleServices.CheckResult] = []
     @State private var isChecking = false
@@ -12,9 +15,24 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 if let user = model.user {
-                    Section("Konto") {
-                        LabeledContent("Benutzer", value: user.username)
-                        LabeledContent("Rolle", value: user.isAdmin ? "Admin" : "Nutzer")
+                    Section {
+                        HStack(spacing: tokens.spacing.l) {
+                            Text(String(user.username.prefix(1)).uppercased())
+                                .font(tokens.typography.pageTitle)
+                                .foregroundStyle(tokens.palette.onPrimary)
+                                .frame(width: 56, height: 56)
+                                .background(tokens.palette.cyan, in: Circle())
+                            VStack(alignment: .leading, spacing: tokens.spacing.xxs) {
+                                Kicker(user.isAdmin ? "Admin" : "Nutzer")
+                                Text(user.username)
+                                    .font(tokens.typography.cardTitle)
+                                    .foregroundStyle(tokens.palette.text)
+                                Text(model.environment.host)
+                                    .font(tokens.typography.meta)
+                                    .foregroundStyle(tokens.palette.textMuted)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
                     }
                 }
                 Section("Server") {
@@ -22,10 +40,11 @@ struct SettingsView: View {
                     LabeledContent("Tools", value: "\(model.tools.count)")
                 }
                 Section {
+                    LabeledContent("Sitzung", value: "Cookie, 30 min ohne Aktivität")
                     LabeledContent("Passkey", value: "ab v0.2")
                     LabeledContent("Geräte-Token", value: "ab v0.3")
                 } header: {
-                    Text("Anmeldung")
+                    Text("Passkeys & Sitzung")
                 } footer: {
                     Text("Bis dahin meldet sich die App mit dem Passwort aus dem Schlüsselbund still neu an.")
                 }
@@ -58,7 +77,14 @@ struct SettingsView: View {
                     Button("Abmelden", role: .destructive) { confirmLogout = true }
                 }
             }
-            .navigationTitle("Einstellungen")
+            .scrollContentBackground(.hidden)
+            .background(SchaltwerkBackground().ignoresSafeArea())
+            .navigationTitle("Profil")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Fertig", systemImage: "xmark") { dismiss() }
+                }
+            }
             .confirmationDialog("Abmelden und gespeichertes Passwort löschen?", isPresented: $confirmLogout,
                                 titleVisibility: .visible) {
                 Button("Abmelden", role: .destructive) {
