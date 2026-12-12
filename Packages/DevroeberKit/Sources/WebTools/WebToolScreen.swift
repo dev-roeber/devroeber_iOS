@@ -11,6 +11,7 @@ struct WebToolScreen: View {
     let immersive: Bool
     @State private var model: WebToolModel
     @Environment(\.dismiss) private var dismiss
+    @State private var showInfo = false
     @Environment(\.designTokens) private var tokens
     @State private var digestText: DigestText?
 
@@ -30,6 +31,9 @@ struct WebToolScreen: View {
             .sheet(item: $digestText) { item in
                 DigestSheet(text: item.text)
             }
+            .sheet(isPresented: $showInfo) {
+                ToolInfoSheet(descriptor: descriptor)
+            }
     }
 
     @ViewBuilder
@@ -41,6 +45,7 @@ struct WebToolScreen: View {
                 .persistentSystemOverlays(.hidden)
                 .overlay(alignment: .topTrailing) {
                     FloatingGlassControls {
+                        Button("Signalweg", systemImage: "info.circle") { showInfo = true }
                         Button("Neu laden", systemImage: "arrow.clockwise") { model.reload() }
                         Button("Schließen", systemImage: "xmark") { dismiss() }
                     }
@@ -54,6 +59,9 @@ struct WebToolScreen: View {
                 .navigationTitle(descriptor.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Signalweg", systemImage: "info.circle") { showInfo = true }
+                    }
                     ToolbarItemGroup(placement: .bottomBar) {
                         Button("Zurück", systemImage: "chevron.backward") { model.webView.goBack() }
                             .disabled(!model.canGoBack)

@@ -29,6 +29,8 @@ public final class AppModel {
     public private(set) var sessionExpired = false
     /// Ob das iPhone das Tailnet erreicht (nil = nicht geprüft oder keine Tailnet-Tools).
     public private(set) var tailnetReachable: Bool?
+    /// Zustandswechsel, die die App selbst beobachtet hat (der Server führt kein Ereignisprotokoll).
+    public private(set) var events: [ToolEvent] = ToolEventLog.load()
     /// Erstes Laden nach dem Start (für Skeleton-Zustand 1.4).
     public var isInitialLoad: Bool { tools.isEmpty && isRefreshing }
 
@@ -115,6 +117,7 @@ public final class AppModel {
         tools = []
         healthByName = [:]
         cache.clear()
+        clearEvents()
         cachedAt = nil
         sessionExpired = false
         phase = .loggedOut
@@ -161,7 +164,9 @@ public final class AppModel {
     public func refreshHealth() async {
         do {
             let response = try await api.send(HubAPI.toolHealth)
+            let previous = healthByName
             healthByName = Dictionary(response.tools.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+            recordChanges(from: previous)
             lastHealthUpdate = Date()
         } catch {
             handle(error)
@@ -194,6 +199,29 @@ public final class AppModel {
         if !broken.isEmpty { sentence += " Gestört: " + broken.joined(separator: ", ") + "." }
         if !waiting.isEmpty { sentence += " Wartet: " + waiting.joined(separator: ", ") + "." }
         return sentence
+    }
+
+    private func recordChanges(from previous: [String: ToolHealth]) {
+        guard !previous.isEmpty else { return }
+        let now = Date()
+        var new: [ToolEvent] = []
+        for tool in tools {
+            guard let after = healthByName[tool.healthName] else { continue }
+            let before = previous[tool.healthName].map { StatusLevel($0.level) } ?? .unknown
+            let level = StatusLevel(after.level)
+            if before != level {
+                new.append(ToolEvent(date: now, toolID: tool.id, toolTitle: tool.title, part: tool.part,
+                                     from: before.label, to: level.label, httpStatus: after.httpStatus))
+            }
+        }
+        guard !new.isEmpty else { return }
+        events = Array((new + events).prefix(ToolEventLog.limit))
+        ToolEventLog.save(events)
+    }
+
+    public func clearEvents() {
+        events = []
+        ToolEventLog.save([])
     }
 
     /// Zählt Tools je Zustand (für „11/13 aktiv“).
@@ -262,5 +290,31 @@ struct ToolListCache {
     func clear() {
         defaults.removeObject(forKey: toolsKey)
         defaults.removeObject(forKey: userKey)
+    }
+}
+
+/// Ein von der App beobachteter Zustandswechsel eines Tools.
+public struct ToolEvent: Codable, Identifiable, Hashable, Sendable {
+    public var id = UUID()
+    public var date: Date
+    public var toolID: String
+    public var toolTitle: String
+    public var part: String
+    public var from: String
+    public var to: String
+    public var httpStatus: Int?
+}
+
+enum ToolEventLog {
+    static let limit = 200
+    private static let key = "schaltwerk.events"
+
+    static func load() -> [ToolEvent] {
+        guard let data = UserDefaults.standard.data(forKey: key) else { return [] }
+        return (try? JSONDecoder().decode([ToolEvent].self, from: data)) ?? []
+    }
+
+    static func save(_ events: [ToolEvent]) {
+        if let data = try? JSONEncoder().encode(events) { UserDefaults.standard.set(data, forKey: key) }
     }
 }
