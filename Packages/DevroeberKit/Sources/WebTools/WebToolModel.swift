@@ -59,6 +59,13 @@ final class WebToolModel {
         canGoForward = webView.canGoForward
     }
 
+    /// Text für die Diktat-Zusammenfassung: markierter Text, sonst der sichtbare Seitentext.
+    func transcriptText() async -> String {
+        let script = "(window.getSelection && window.getSelection().toString().trim()) || document.body.innerText"
+        let result = try? await webView.evaluateJavaScript(script)
+        return (result as? String) ?? ""
+    }
+
     func reload() {
         errorMessage = nil
         if webView.url == nil {

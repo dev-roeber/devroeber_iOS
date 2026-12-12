@@ -3,7 +3,7 @@ import AppFeature
 
 @main
 struct DevroeberApp: App {
-    @State private var model = AppModel.live()
+    @State private var model = AppModel.shared
 
     var body: some Scene {
         WindowGroup {

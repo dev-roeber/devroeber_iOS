@@ -13,6 +13,8 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 - Design „Schaltwerk“ (dunkel, Liquid Glass auf der Steuerebene): Tabs Schaltwerk · Einschübe · Fluss · Suche,
   Profil/Einstellungen als Sheet, Zustände Laden, Offline (letzter Stand), Sitzung abgelaufen, Tailnet getrennt,
   403 und 502 in Web-Modulen. Tool-Seiten (E3) und Querformat (E4) folgen.
+- In Arbeit (Branch `claude/apple-intelligence`, nicht auf main): Diktat-Zusammenfassung auf dem Gerät
+  (Apple Intelligence) und Siri/Kurzbefehle „Serverstatus“ und „Link mit ytdl laden“.
 - Keine Serveränderungen nötig.
 
 ## Aufbau
@@ -27,6 +29,7 @@ Packages/DevroeberKit/     gesamte Logik als Swift Package
   ToolKit       ToolModule-Protokoll, Factory, Registry, Tool-Katalog
   DesignSystem  austauschbare Design-Tokens + Bausteine
   WebTools      generisches Web-Modul (WKWebView) + Vollbild-Variante
+  AppleIntelligence Sprachmodell auf dem Gerät (Diktat zusammenfassen)
   AppleServices WeatherKit-/CloudKit-Prüfung (Vorbereitung, Apple Karten braucht nichts)
   AppFeature    App-Shell: Login, Tabs, Übersicht, Status, Einstellungen, Suche
 ci_scripts/                nur für Xcode Cloud (derzeit nicht genutzt)

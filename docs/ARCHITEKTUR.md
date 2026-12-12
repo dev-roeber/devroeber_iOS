@@ -44,6 +44,18 @@ Freigegeben am 2026-12-12 (Canvas-Version 1797115758-14f1, Übergabe in den Proj
 - Glas nur auf Steuerebene (Tab-Bar, Toolbars, Buttons, Sheets); Inhaltskarten sind feste Flächen `#0B1220`.
 - Daten, die der Server nicht liefert (Durchsatz, Verlauf), zeigt die App als „keine Daten“.
 
+## Apple Intelligence und Siri
+
+- Modul `AppleIntelligence` (Framework Foundation Models, Sprachmodell auf dem Gerät, offline): Im
+  Diktat-Web-Modul fasst „Zusammenfassen“ (Funkeln-Symbol unten) den markierten Text, sonst den
+  Seitentext, zu Titel, Zusammenfassung und Aufgaben zusammen. Keine Portal-Capability nötig.
+  Verfügbarkeit über `SystemLanguageModel.default.availability`; ohne Apple Intelligence (z. B. iPhone
+  12 Pro Max) erklärt die App, warum die Funktion fehlt.
+- App Intents (im App-Target, `App/DevroeberIntents.swift`): „Serverstatus“ (antwortet in Klartext aus
+  `/api/tools/health`) und „Link mit ytdl laden“ (kopiert den Link, öffnet ytdl; ein direkter
+  Download-Auftrag über die ytdl-API ist noch nicht angebunden). Beide auch in der Kurzbefehle-App und
+  über das Teilen-Menü nutzbar.
+
 ## Tailnet-Tools
 
 Server Monitor, Windows-VM, Firefox, n8n u. a. sind nur im Tailnet erreichbar. Auf dem iPhone
