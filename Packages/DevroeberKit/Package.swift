@@ -8,6 +8,7 @@ import PackageDescription
 //   AppFeature   – App-Shell: Login, Tabs, Übersicht, Status, Einstellungen
 //   WebTools     – generisches Web-Modul (WKWebView) für alle Tools ohne native Umsetzung
 //   <Tool…>      – künftig je Tool ein eigenes Target (z. B. ToolFilesharing)
+//   AppleServices – Prüfungen für WeatherKit/CloudKit (Apple Karten braucht nichts)
 //   ToolKit      – ToolModule-Protokoll, Factory, Registry, Tool-Katalog
 //   DesignSystem – austauschbare Design-Tokens + kleine Bausteine
 //   Core         – API-Client, Login, Keychain, Modelle (ohne UI)
@@ -22,7 +23,8 @@ let package = Package(
         .target(name: "DesignSystem"),
         .target(name: "ToolKit", dependencies: ["Core"]),
         .target(name: "WebTools", dependencies: ["Core", "ToolKit", "DesignSystem"]),
-        .target(name: "AppFeature", dependencies: ["Core", "ToolKit", "DesignSystem", "WebTools"]),
+        .target(name: "AppleServices"),
+        .target(name: "AppFeature", dependencies: ["Core", "ToolKit", "DesignSystem", "WebTools", "AppleServices"]),
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
         .testTarget(name: "ToolKitTests", dependencies: ["ToolKit"]),
     ]

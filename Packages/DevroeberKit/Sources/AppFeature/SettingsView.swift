@@ -1,9 +1,12 @@
 import SwiftUI
 import Core
+import AppleServices
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var confirmLogout = false
+    @State private var serviceChecks: [AppleServices.CheckResult] = []
+    @State private var isChecking = false
 
     var body: some View {
         NavigationStack {
@@ -25,6 +28,28 @@ struct SettingsView: View {
                     Text("Anmeldung")
                 } footer: {
                     Text("Bis dahin meldet sich die App mit dem Passwort aus dem Schlüsselbund still neu an.")
+                }
+                Section {
+                    ForEach(serviceChecks) { check in
+                        LabeledContent {
+                            Text(check.detail).font(.caption).multilineTextAlignment(.trailing)
+                        } label: {
+                            Label(check.title, systemImage: check.ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                                .foregroundStyle(check.ok ? .green : .orange)
+                        }
+                    }
+                    Button(isChecking ? "Prüfe …" : "WeatherKit und CloudKit prüfen") {
+                        isChecking = true
+                        Task {
+                            serviceChecks = await AppleServices.checkAll()
+                            isChecking = false
+                        }
+                    }
+                    .disabled(isChecking)
+                } header: {
+                    Text("Apple-Dienste")
+                } footer: {
+                    Text("Apple Karten braucht keine Einrichtung.")
                 }
                 Section("App") {
                     LabeledContent("Version", value: Self.version)
