@@ -52,8 +52,8 @@ Freigegeben am 2026-12-12 (Canvas-Version 1797115758-14f1, Übergabe in den Proj
   Verfügbarkeit über `SystemLanguageModel.default.availability`; ohne Apple Intelligence (z. B. iPhone
   12 Pro Max) erklärt die App, warum die Funktion fehlt.
 - App Intents (im App-Target, `App/DevroeberIntents.swift`): „Serverstatus“ (antwortet in Klartext aus
-  `/api/tools/health`) und „Link mit ytdl laden“ (kopiert den Link, öffnet ytdl; ein direkter
-  Download-Auftrag über die ytdl-API ist noch nicht angebunden). Beide auch in der Kurzbefehle-App und
+  `/api/tools/health`) und „Link mit ytdl laden“ (startet direkt einen Auftrag über
+  `POST /ytdl/api/jobs`, wahlweise nur Audio). Beide auch in der Kurzbefehle-App und
   über das Teilen-Menü nutzbar.
 
 ## Tailnet-Tools
