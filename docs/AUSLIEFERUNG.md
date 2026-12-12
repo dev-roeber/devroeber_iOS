@@ -26,19 +26,27 @@ Läuft bei jedem Push auf `main` (außer reine Doku-Änderungen) und manuell üb
 
 | Schritt | Stand |
 |---|---|
-| App-Store-Connect-API-Team-Schlüssel, Zugriff **Admin** (Benutzer und Zugriff › Integrationen › App Store Connect API) | offen |
-| GitHub-Secrets im Repo: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY` (kompletter Inhalt der .p8 inkl. BEGIN/END-Zeilen) | offen |
-| TestFlight › Interne Tests: Gruppe anlegen, Sebastian hinzufügen | offen |
+| App-Store-Connect-API-Team-Schlüssel „github-actions-devroeber“, Zugriff **Admin** (Benutzer und Zugriff › Integrationen › App Store Connect API) | erledigt 2026-12-12 |
+| GitHub-Secrets im Repo: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY` (kompletter Inhalt der .p8 inkl. BEGIN/END-Zeilen) | erledigt 2026-12-12 |
+| TestFlight › Interne Tests: Gruppe „Ich“ mit automatischer Verteilung, Sebastian als Tester | erledigt 2026-12-12 |
 
-Solange die Secrets fehlen, bricht der Workflow sofort mit „Secret ASC_PRIVATE_KEY fehlt“ ab
-(so geschehen beim ersten Lauf am 2026-12-12). Ein vollständiger Lauf mit Signierung und Upload
-wurde noch **nicht** durchgeführt.
+Fehlen die Secrets, bricht der Workflow sofort mit „Secret ASC_PRIVATE_KEY fehlt“ ab
+(so geschehen beim ersten Lauf am 2026-12-12, vor dem Anlegen der Secrets).
+
+Erster vollständiger Lauf: 2026-12-12, Build **0.1.0 (102)** signiert und nach TestFlight hochgeladen
+(Lauf 49029553494, Dauer ca. 2,5 Minuten, Xcode 26.6 / iOS-26.5-SDK).
+
+**Frist:** Laut Upload-Warnung von App Store Connect müssen Uploads ab April 2027 mit dem iOS-27-SDK
+(Xcode 27) gebaut sein. Bis dahin Runner/Xcode-Version im Workflow anheben.
+
+Hinweis zum Schlüssel: Ein Team-Schlüssel gilt für alle Apps des Teams (auch LH2GPX); die Rolle
+lässt sich nachträglich nicht ändern, nur durch einen neuen Schlüssel ersetzen.
 
 ### Kosten
 
 Privates Repo: Bei GitHub Free sind 2.000 Actions-Minuten/Monat enthalten, macOS-Minuten zählen
-10-fach (≈ 200 macOS-Minuten). Gemessen: Build + Tests im Simulator (CI) knapp 2 Minuten.
-Dauer eines TestFlight-Laufs noch nicht gemessen.
+10-fach (≈ 200 macOS-Minuten). Gemessen: Build + Tests im Simulator (CI) knapp 2 Minuten,
+TestFlight-Lauf (Archiv + Upload) ca. 2,5 Minuten.
 
 ### Hinweise
 
