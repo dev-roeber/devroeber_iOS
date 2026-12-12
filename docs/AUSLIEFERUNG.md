@@ -8,7 +8,8 @@ Stand: 2026-12-12. Gearbeitet wird ohne Mac: GitHub → GitHub Actions → TestF
 |---|---|
 | Team | Sebastian Roeber, `XAGR3K7XDJ` |
 | Bundle-ID | `de.roeber.devroeber` (direkt im Xcode-Target gesetzt, nicht im xcconfig) |
-| App ID (developer.apple.com) | registriert 2026-12-12; Capabilities: Associated Domains (für Passkeys ab v0.2) und In-App Purchase (setzt Apple automatisch) |
+| App ID (developer.apple.com) | registriert 2026-12-12; Capabilities: Associated Domains (für Passkeys ab v0.2) und In-App Purchase (setzt Apple automatisch). seit 2026-12-12 zusätzlich iCloud (CloudKit, Container `iCloud.de.roeber.devroeber`) und WeatherKit (Capabilities + App Services), siehe „Apple-Dienste“ unten |
+| Entitlements | `Config/Devroeber.entitlements` (WeatherKit, CloudKit-Container `iCloud.de.roeber.devroeber`) |
 | App Store Connect | App „devroeber“, Apple-ID `6846542256`, SKU `devroeber-ios`, Plattform iOS, Sprache Deutsch |
 | Version | `MARKETING_VERSION` in `Config/Shared.xcconfig` (derzeit 0.1.0) |
 | Build-Nummer | setzt der Workflow: 100 + GitHub-Laufnummer |
@@ -53,6 +54,26 @@ TestFlight-Lauf (Archiv + Upload) ca. 2,5 Minuten.
 - `INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO` ist gesetzt, daher keine Export-Compliance-Frage je Build.
 - Interne Tester brauchen keine Beta-Review.
 - Der API-Key hat Admin-Rechte: wie ein Passwort behandeln, nur als GitHub-Secret ablegen.
+
+## Apple-Dienste: WeatherKit, CloudKit, Apple Karten
+
+Die App ist vorbereitet: `Config/Devroeber.entitlements` und Modul
+`AppleServices` mit einer Prüfung unter Einstellungen › Apple-Dienste.
+
+| Dienst | In der App | Im Developer-Portal nötig | Stand Portal |
+|---|---|---|---|
+| WeatherKit | Entitlement `com.apple.developer.weatherkit` | App ID `de.roeber.devroeber`: WeatherKit unter **Capabilities** und unter **App Services** | erledigt 2026-12-12 |
+| CloudKit | `icloud-services: CloudKit`, Container `iCloud.de.roeber.devroeber` | iCloud-Container `iCloud.de.roeber.devroeber` anlegen; App ID: iCloud (CloudKit) an und Container zuweisen | erledigt 2026-12-12 |
+| Apple Karten | nichts (MapKit in SwiftUI braucht kein Entitlement) | nichts | – |
+
+**Reihenfolge (gilt für jede neue Capability):** Erst Portal einrichten, dann nach `main` mergen. Fehlen die Capabilities an der App ID,
+scheitert der TestFlight-Lauf an der Signierung, weil das Profil die Entitlements nicht abdeckt. Die
+Cloud-Signierung (`-allowProvisioningUpdates`) erzeugt das Profil danach selbst neu.
+
+Hinweise: WeatherKit kann nach dem Einschalten bis ca. 30 Minuten brauchen, bis Abrufe klappen. Enthalten
+sind 500.000 Abrufe/Monat im Developer-Programm. Wer Wetterdaten anzeigt, muss die Apple-Weather-Quelle
+(Logo + Link zu den rechtlichen Hinweisen, über `WeatherService.shared.attribution`) einblenden.
+Der CloudKit-Container lässt sich nach dem Anlegen nicht mehr löschen.
 
 ## Alternative (nicht eingerichtet): Xcode Cloud
 

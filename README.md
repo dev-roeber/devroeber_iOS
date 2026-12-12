@@ -19,13 +19,15 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 
 ```
 App/                       @main + Assets (Xcode-Ordner wird automatisch synchronisiert)
-Config/                    Shared.xcconfig (Version, Deployment-Target), Info.plist-Ergänzungen, ExportOptions.plist
+Config/                    Shared.xcconfig (Version, Deployment-Target), Info.plist-Ergänzungen, ExportOptions.plist,
+                           Devroeber.entitlements (WeatherKit, CloudKit)
                            (Team XAGR3K7XDJ und Bundle-ID de.roeber.devroeber stehen direkt im Xcode-Target)
 Packages/DevroeberKit/     gesamte Logik als Swift Package
   Core          API-Client, Login, Keychain, Modelle (UI-frei, unter Linux testbar)
   ToolKit       ToolModule-Protokoll, Factory, Registry, Tool-Katalog
   DesignSystem  austauschbare Design-Tokens + Bausteine
   WebTools      generisches Web-Modul (WKWebView) + Vollbild-Variante
+  AppleServices WeatherKit-/CloudKit-Prüfung (Vorbereitung, Apple Karten braucht nichts)
   AppFeature    App-Shell: Login, Tabs, Übersicht, Status, Einstellungen, Suche
 ci_scripts/                nur für Xcode Cloud (derzeit nicht genutzt)
 .github/workflows/ci.yml          Build + Tests bei PRs und manuell (Linux-Logiktests + iOS-Simulator)
