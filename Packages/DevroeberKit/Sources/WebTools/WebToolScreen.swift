@@ -74,6 +74,13 @@ struct WebToolScreen: View {
                 }
             }
             .overlay {
+                if let problem = model.httpProblem, model.errorMessage == nil {
+                    HTTPProblemView(problem: problem, descriptor: descriptor,
+                                    retry: { model.reload() },
+                                    showPage: { model.httpProblem = nil })
+                }
+            }
+            .overlay {
                 if let message = model.errorMessage {
                     ContentUnavailableView {
                         Label("Nicht erreichbar", systemImage: "wifi.exclamationmark")
@@ -86,6 +93,75 @@ struct WebToolScreen: View {
                     .background(.background)
                 }
             }
+    }
+}
+
+/// Zustände 1.5 „Dienst gestört (502)“ und 1.6 „Kein Zugriff (403)“.
+private struct HTTPProblemView: View {
+    let problem: HTTPProblem
+    let descriptor: ToolDescriptor
+    let retry: () -> Void
+    let showPage: () -> Void
+    @Environment(\.designTokens) private var tokens
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: tokens.spacing.l) {
+            Kicker(kicker, color: tokens.palette.coral)
+            Text(title)
+                .font(tokens.typography.pageTitle)
+                .foregroundStyle(tokens.palette.text)
+            Text(message)
+                .font(tokens.typography.body)
+                .foregroundStyle(tokens.palette.textSecondary)
+            SurfaceCard {
+                HStack(spacing: tokens.spacing.s) {
+                    PartTag(descriptor.part)
+                    Text(descriptor.title).font(tokens.typography.rowTitle)
+                    Spacer()
+                    if let port = descriptor.wiring?.port {
+                        Text(port).font(tokens.typography.meta).foregroundStyle(tokens.palette.textMuted)
+                    }
+                    StatusDot(.offline)
+                }
+            }
+            Spacer()
+            Button(action: retry) {
+                Text("Erneut versuchen").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent)
+            .controlSize(.large)
+            Button(action: showPage) {
+                Text("Seite trotzdem anzeigen").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glass)
+            .controlSize(.large)
+        }
+        .padding(tokens.spacing.page)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(SchaltwerkBackground())
+    }
+
+    private var kicker: String {
+        switch problem {
+        case .forbidden: "403 · Kein Zugriff"
+        case .badGateway(let status): "\(status) · Dienst gestört"
+        }
+    }
+
+    private var title: String {
+        switch problem {
+        case .forbidden: "Kein Zugriff"
+        case .badGateway: "Dienst antwortet nicht"
+        }
+    }
+
+    private var message: String {
+        switch problem {
+        case .forbidden:
+            descriptor.adminOnly ? "\(descriptor.title) ist nur für Admins freigegeben." : "Der Server verweigert den Zugriff auf \(descriptor.title)."
+        case .badGateway:
+            "Caddy erreicht \(descriptor.title) gerade nicht. Der Dienst ist vermutlich gestoppt oder startet neu."
+        }
     }
 }
 

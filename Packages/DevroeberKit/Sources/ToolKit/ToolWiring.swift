@@ -71,7 +71,7 @@ public struct ToolWiring: Sendable, Hashable {
             "filesharing": ToolWiring(part: "U8", group: .media, port: ":8540",
                                       path: [phone, j1, caddy, SignalHop(":8540 PIN", .internal, auth: true)]),
             "dawarich": ToolWiring(part: "U5", group: .location, port: ":3001",
-                                   path: [phone, j1, SignalHop("U1 caddy-pub", .public), SignalHop(":3001", .internal, auth: true)]),
+                                   path: [phone, j1, SignalHop("U1 caddy-pub", .public), SignalHop(":3001 eigene Anmeldung", .internal)]),
             "ki-chat": ToolWiring(part: "U4", group: .aiAutomation, port: ":3080",
                                   path: [phone, j1, SignalHop("U1 chat.", .public), auth, SignalHop(":3080", .internal)]),
             "n8n": ToolWiring(part: "U12", group: .aiAutomation, port: ":5678",
