@@ -2,17 +2,7 @@ import SwiftUI
 import Core
 import ToolKit
 import DesignSystem
-
-extension Zone {
-    init(_ zone: ToolZone) {
-        switch zone {
-        case .device: self = .device
-        case .public: self = .public
-        case .tailnet: self = .tailnet
-        case .internal: self = .internal
-        }
-    }
-}
+import WebTools
 
 extension ToolDescriptor {
     /// Zone, über die das iPhone das Tool erreicht (für den Zonen-Tag in Listen).
@@ -48,8 +38,14 @@ struct SchaltwerkPage<Content: View>: View {
     @Environment(AppModel.self) private var model
     @Environment(ProfileRouter.self) private var profile
     @Environment(\.designTokens) private var tokens
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     let title: String
     @ViewBuilder let content: () -> Content
+
+    /// Querformat (Design Abschnitt 8): 58 pt Seitenrand.
+    private var horizontalPadding: CGFloat {
+        verticalSizeClass == .compact ? tokens.spacing.pageLandscape : tokens.spacing.page
+    }
 
     var body: some View {
         NavigationStack {
@@ -58,7 +54,7 @@ struct SchaltwerkPage<Content: View>: View {
                     StateBanners()
                     content()
                 }
-                .padding(.horizontal, tokens.spacing.page)
+                .padding(.horizontal, horizontalPadding)
                 .padding(.bottom, tokens.spacing.xxl)
             }
             .scrollContentBackground(.hidden)
@@ -67,6 +63,14 @@ struct SchaltwerkPage<Content: View>: View {
             .navigationTitle(title)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        EventsView()
+                    } label: {
+                        Image(systemName: "list.bullet.rectangle")
+                    }
+                    .accessibilityLabel("Ereignisse")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { profile.isPresented = true } label: {
                         Text(String(model.user?.username.prefix(1).uppercased() ?? "?"))

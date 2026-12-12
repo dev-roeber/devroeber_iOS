@@ -41,6 +41,7 @@ struct SchaltwerkView: View {
 struct BoardView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.designTokens) private var tokens
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     let tools: [ToolDescriptor]
 
     var body: some View {
@@ -58,11 +59,15 @@ struct BoardView: View {
             ForEach(rows.indices, id: \.self) { index in
                 let row = rows[index]
                 HStack(spacing: 0) {
-                    slot(row.left, side: .leading)
+                    ForEach(0..<perSide, id: \.self) { slotIndex in
+                        slot(slotIndex < row.left.count ? row.left[slotIndex] : nil, side: .leading)
+                    }
                     Rectangle()
                         .fill(tokens.palette.gold)
                         .frame(width: 2)
-                    slot(row.right, side: .trailing)
+                    ForEach(0..<perSide, id: \.self) { slotIndex in
+                        slot(slotIndex < row.right.count ? row.right[slotIndex] : nil, side: .trailing)
+                    }
                 }
                 .frame(height: 44)
             }
@@ -71,11 +76,15 @@ struct BoardView: View {
         .accessibilityLabel("Platine mit \(tools.count) Einschüben")
     }
 
-    private struct Row { var left: ToolDescriptor?; var right: ToolDescriptor? }
+    private struct Row { var left: [ToolDescriptor]; var right: [ToolDescriptor] }
+
+    /// Hochformat: ein Einschub je Seite; Querformat: zwei je Seite.
+    private var perSide: Int { verticalSizeClass == .compact ? 2 : 1 }
 
     private var rows: [Row] {
-        stride(from: 0, to: tools.count, by: 2).map { index in
-            Row(left: tools[index], right: index + 1 < tools.count ? tools[index + 1] : nil)
+        stride(from: 0, to: tools.count, by: perSide * 2).map { index in
+            let chunk = Array(tools[index..<min(index + perSide * 2, tools.count)])
+            return Row(left: Array(chunk.prefix(perSide)), right: Array(chunk.dropFirst(perSide)))
         }
     }
 
