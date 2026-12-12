@@ -1,8 +1,8 @@
 // Projektweite Einstellungen für das App-Target.
 // Team (XAGR3K7XDJ) und Bundle-ID (de.roeber.devroeber) stehen bewusst direkt im Xcode-Projekt:
-// Xcode Cloud erkennt das Produkt nur an einer explizit im Target gesetzten Bundle-ID.
+// So verlangt es Xcode Cloud (falls später genutzt); für GitHub Actions ist es ebenfalls eindeutig.
 
 MARKETING_VERSION = 0.1.0
-// Xcode Cloud überschreibt die Build-Nummer beim Archivieren automatisch.
+// Lokaler Standardwert. Der TestFlight-Workflow setzt die Build-Nummer beim Archivieren (100 + Laufnummer).
 CURRENT_PROJECT_VERSION = 1
 IPHONEOS_DEPLOYMENT_TARGET = 26.0
