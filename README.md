@@ -13,9 +13,8 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 - Design „Schaltwerk“ (dunkel, Liquid Glass auf der Steuerebene): Tabs Schaltwerk · Einschübe · Fluss · Suche,
   Profil/Einstellungen als Sheet, Zustände Laden, Offline (letzter Stand), Sitzung abgelaufen, Tailnet getrennt,
   403 und 502 in Web-Modulen.
-- In Arbeit (PR 5, nicht auf main): Tool-Seite mit Signalweg je Web-Modul, Profil im Design, Ereignisse
-  (von der App beobachtete Zustandswechsel, der Server führt kein Protokoll), Querformat mit 58 pt Rand.
-  Widgets und Live-Aktivität folgen.
+- Tool-Seite mit Signalweg je Web-Modul (Info-Symbol), Profil im Design, Ereignisse (von der App beobachtete
+  Zustandswechsel, der Server führt kein Protokoll), Querformat mit 58 pt Rand. Widgets und Live-Aktivität folgen.
 - Keine Serveränderungen nötig.
 
 ## Aufbau
