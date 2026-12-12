@@ -70,6 +70,16 @@
                ReferencedContainer = "container:Packages/DevroeberKit">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "ToolYtdlTests"
+               BuildableName = "ToolYtdlTests"
+               BlueprintName = "ToolYtdlTests"
+               ReferencedContainer = "container:Packages/DevroeberKit">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

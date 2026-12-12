@@ -1,6 +1,7 @@
 import ToolKit
 import WebTools
 import ToolFilesharing
+import ToolYtdl
 
 /// Zentrale Liste der Tool-Module. Hier wird ein neues natives Tool eingehängt:
 ///
@@ -14,7 +15,8 @@ public enum ToolModules {
     public static let registry = ToolRegistry(
         factories: [
             FilesharingToolFactory(),
-            // Geplant: ytdl, Upscaler, Diktat, Dawarich, Server Monitor … (Reihenfolge laut Sebastian)
+            YtdlToolFactory(),
+            // Geplant: Upscaler, Diktat, Dawarich, Server Monitor … (Reihenfolge laut Sebastian)
             ImmersiveWebToolFactory(toolIDs: ["windows-vm", "firefox"]),
         ],
         fallback: WebToolFactory()

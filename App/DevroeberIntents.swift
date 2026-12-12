@@ -1,5 +1,4 @@
 import AppIntents
-import UIKit
 import AppFeature
 
 /// „Hey Siri, Serverstatus in devroeber“: liest /api/tools/health und antwortet in Klartext.
@@ -14,21 +13,21 @@ struct ServerStatusIntent: AppIntent {
     }
 }
 
-/// Link an ytdl übergeben: kopiert den Link und öffnet ytdl in der App zum Einfügen.
-/// (Ein direkter Download-Auftrag folgt, sobald die ytdl-API in der App angebunden ist.)
+/// Link an ytdl übergeben: startet direkt einen Auftrag (`POST /ytdl/api/jobs`), auch aus dem Teilen-Menü.
 struct OpenLinkInYtdlIntent: AppIntent {
     static let title: LocalizedStringResource = "Link mit ytdl laden"
-    static let description = IntentDescription("Kopiert den Link und öffnet ytdl in devroeber.")
-    static let openAppWhenRun = true
+    static let description = IntentDescription("Startet in ytdl auf devroeber einen Download für den Link.")
 
     @Parameter(title: "Link")
     var link: URL
 
+    @Parameter(title: "Nur Audio (MP3)", default: false)
+    var audioOnly: Bool
+
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        UIPasteboard.general.url = link
-        AppModel.shared.requestedToolID = "ytdl"
-        return .result(dialog: "Link kopiert. In ytdl einfügen und starten.")
+        let sentence = await AppModel.shared.startYtdl(url: link, audioOnly: audioOnly)
+        return .result(dialog: IntentDialog(stringLiteral: sentence))
     }
 }
 

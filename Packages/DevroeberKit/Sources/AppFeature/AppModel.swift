@@ -2,6 +2,7 @@ import SwiftUI
 import Core
 import ToolKit
 import DesignSystem
+import ToolYtdl
 
 /// App-weiter Zustand: Anmeldung, Tool-Liste, Live-Status.
 @MainActor
@@ -184,6 +185,19 @@ public final class AppModel {
     public func statusLevel(for tool: ToolDescriptor) -> StatusLevel {
         guard let health = health(for: tool) else { return .unknown }
         return StatusLevel(health.level)
+    }
+
+    /// Startet einen ytdl-Auftrag (für Kurzbefehle/Teilen-Menü). Gibt einen Klartext zurück.
+    public func startYtdl(url: URL, audioOnly: Bool) async -> String {
+        if user == nil { await bootstrap() }
+        guard user != nil else { return "Nicht angemeldet. Bitte die App öffnen und anmelden." }
+        do {
+            _ = try await api.send(YtdlAPI.startJob(url: url.absoluteString, mode: audioOnly ? .mp3 : .video,
+                                                    quality: nil, playlist: false))
+            return audioOnly ? "ytdl lädt die Audiospur." : "ytdl lädt das Video."
+        } catch {
+            return "ytdl-Auftrag fehlgeschlagen: \(error.localizedDescription)"
+        }
     }
 
     /// Kurzer Klartext-Status für Siri: lädt Tools und Status frisch.

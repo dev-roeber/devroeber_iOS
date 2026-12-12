@@ -9,8 +9,9 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   **stille Neuanmeldung** nach dem 30-Minuten-Timeout (gebremst unter das Server-Limit 5/min).
 - Tool-Liste live aus `GET /api/tools` (rollengefiltert), Live-Status aus `GET /api/tools/health`.
 - Native Tool-Oberflächen (Sebastians Vorgabe 2026-12-12: keine übernommene WebUI): **Filesharing** nativ
-  (Senden mit Download-Links, Empfangslinks, Inbox, Upload in 8-MiB-Stücken). Tools ohne native Seite öffnen
-  vorerst noch als Web-Modul (Notfall-Fallback); ytdl, Upscaler, Diktat usw. folgen in dieser Reihenfolge.
+  (Senden mit Download-Links, Empfangslinks, Inbox, Upload in 8-MiB-Stücken) und **ytdl** nativ (Audio/Video,
+  Qualität, Playlist, Live-Fortschritt per WebSocket, fertige Dateien teilen). Tools ohne native Seite öffnen
+  vorerst noch als Web-Modul (Notfall-Fallback); Upscaler, Diktat usw. folgen in dieser Reihenfolge.
 - Windows-VM und Firefox als Vollbild-Hülle (noVNC).
 - Design „Schaltwerk“ (dunkel, Liquid Glass auf der Steuerebene): Tabs Schaltwerk · Einschübe · Fluss · Suche,
   Profil/Einstellungen als Sheet, Zustände Laden, Offline (letzter Stand), Sitzung abgelaufen, Tailnet getrennt,
@@ -18,7 +19,7 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 - Tool-Seite mit Signalweg je Web-Modul (Info-Symbol), Profil im Design, Ereignisse (von der App beobachtete
   Zustandswechsel, der Server führt kein Protokoll), Querformat mit 58 pt Rand. Widgets und Live-Aktivität folgen.
 - Diktat-Zusammenfassung auf dem Gerät (Apple Intelligence, nur auf Geräten mit Apple Intelligence) und
-  Siri/Kurzbefehle „Serverstatus“ und „Link mit ytdl laden“ (kopiert den Link und öffnet ytdl).
+  Siri/Kurzbefehle „Serverstatus“ und „Link mit ytdl laden“ (startet den Download direkt, auch aus dem Teilen-Menü).
 - Keine Serveränderungen nötig.
 
 ## Aufbau
@@ -31,6 +32,7 @@ Config/                    Shared.xcconfig (Version, Deployment-Target), Info.pl
 Packages/DevroeberKit/     gesamte Logik als Swift Package
   Core          API-Client, Login, Keychain, Modelle (UI-frei, unter Linux testbar)
   ToolFilesharing  natives Filesharing (API: /filesharing/api/send|receive/*)
+  ToolYtdl      natives ytdl (API: /ytdl/api/jobs, WS /ytdl/ws)
   ToolKit       ToolModule-Protokoll, Factory, Registry, Tool-Katalog
   DesignSystem  austauschbare Design-Tokens + Bausteine
   WebTools      generisches Web-Modul (WKWebView) + Vollbild-Variante
