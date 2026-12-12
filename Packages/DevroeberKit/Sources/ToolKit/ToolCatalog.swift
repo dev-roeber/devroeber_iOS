@@ -49,7 +49,9 @@ public enum ToolCatalog {
             order: entry?.order ?? 999,
             vendor: tool.vendor,
             isExternal: tool.external ?? false,
-            healthName: tool.name
+            healthName: tool.name,
+            wiring: entry.flatMap { ToolWiring.byToolID[$0.id] },
+            adminOnly: (tool.adminOnly ?? false) || tool.roles == ["admin"]
         )
     }
 

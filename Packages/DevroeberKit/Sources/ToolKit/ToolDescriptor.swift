@@ -30,9 +30,14 @@ public struct ToolDescriptor: Identifiable, Sendable, Hashable {
     public var isExternal: Bool
     /// Name, unter dem `/api/tools/health` das Tool führt.
     public var healthName: String
+    /// Bauteil, Gruppe, Port und Signalweg (nil bei unbekannten Tools).
+    public var wiring: ToolWiring?
+    /// Nur für Admins (Server-Rollen oder Verdrahtung).
+    public var adminOnly: Bool
 
     public init(id: String, title: String, symbol: String, url: URL, scope: ToolScope, tier: ToolTier,
-                order: Int, vendor: String? = nil, isExternal: Bool = false, healthName: String? = nil) {
+                order: Int, vendor: String? = nil, isExternal: Bool = false, healthName: String? = nil,
+                wiring: ToolWiring? = nil, adminOnly: Bool = false) {
         self.id = id
         self.title = title
         self.symbol = symbol
@@ -43,7 +48,13 @@ public struct ToolDescriptor: Identifiable, Sendable, Hashable {
         self.vendor = vendor
         self.isExternal = isExternal
         self.healthName = healthName ?? title
+        self.wiring = wiring
+        self.adminOnly = adminOnly || (wiring?.adminOnly ?? false)
     }
+
+    /// Bauteil-Kennung für die Anzeige, `U?` bei unbekannten Tools.
+    public var part: String { wiring?.part ?? "U?" }
+    public var group: ToolGroup { wiring?.group ?? .other }
 
     /// Kurzform der Adresse für die Anzeige, z. B. `devroeber.de/ytdl`.
     public var displayAddress: String {
