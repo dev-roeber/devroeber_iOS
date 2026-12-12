@@ -1,0 +1,76 @@
+name: TestFlight
+
+# Baut die App ohne eigenen Mac auf einem GitHub-macOS-Runner, signiert per
+# App-Store-Connect-API-Key (cloud-verwaltete Zertifikate) und lädt nach TestFlight hoch.
+# Secrets (Repo › Settings › Secrets and variables › Actions):
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY (Inhalt der .p8-Datei)
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: testflight
+  cancel-in-progress: true
+
+jobs:
+  testflight:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: API-Key bereitstellen
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          test -n "$ASC_PRIVATE_KEY" || { echo "Secret ASC_PRIVATE_KEY fehlt"; exit 1; }
+          KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$KEY_PATH"
+          echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+
+      - name: Archivieren
+        shell: bash
+        run: |
+          xcodebuild -version
+          # Build-Nummer: 100 + Lauf-Nummer, damit sie immer steigt.
+          BUILD_NUMBER=$((100 + ${{ github.run_number }}))
+          xcodebuild archive \
+            -project Devroeber.xcodeproj \
+            -scheme Devroeber \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/Devroeber.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
+            -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" > archive.log 2>&1 \
+            || { grep -E "error:" archive.log | head -40; tail -40 archive.log; exit 1; }
+          echo "Archiv fertig, Build $BUILD_NUMBER"
+
+      - name: Nach TestFlight hochladen
+        shell: bash
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Devroeber.xcarchive" \
+            -exportOptionsPlist Config/ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
+            -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}" > export.log 2>&1 \
+            || { grep -E "error|Error" export.log | head -40; tail -40 export.log; exit 1; }
+          tail -5 export.log
+
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testflight-logs
+          path: "*.log"
+
+      - name: API-Key entfernen
+        if: always()
+        run: rm -f "$KEY_PATH"

@@ -1,4 +1,24 @@
-# Xcode Cloud → TestFlight einrichten
+# TestFlight-Auslieferung
+
+## Weg A (aktiv, ohne Mac): GitHub Actions → TestFlight
+
+`.github/workflows/testflight.yml` baut bei jedem Push auf `main` auf einem GitHub-macOS-Runner,
+signiert mit einem App-Store-Connect-API-Key (Apple verwaltet die Zertifikate in der Cloud) und lädt
+direkt nach TestFlight hoch. Einmalig nötig:
+
+1. App Store Connect › Benutzer und Zugriff › Integrationen › App Store Connect API › **Team-Schlüssel**
+   anlegen, Zugriff **Admin** (für cloud-verwaltete Zertifikate nötig). `.p8` herunterladen (nur einmal möglich),
+   Key-ID und Issuer-ID notieren.
+2. GitHub › devroeber_iOS › Settings › Secrets and variables › Actions: `ASC_KEY_ID`, `ASC_ISSUER_ID`,
+   `ASC_PRIVATE_KEY` (kompletter Inhalt der .p8 inkl. BEGIN/END-Zeilen).
+3. TestFlight › Interne Tests › Gruppe anlegen, dich hinzufügen, „Automatische Verteilung“ an.
+
+Kosten: privates Repo, GitHub Free = 2.000 Inklusivminuten/Monat, macOS zählt 10-fach (≈ 200 macOS-Minuten).
+Ein TestFlight-Lauf dauert erwartet 6–10 Minuten.
+
+## Weg B (optional, später): Xcode Cloud
+
+
 
 Einmalig, ca. 15 Minuten. Werte: Team `XAGR3K7XDJ`, Bundle-ID `de.roeber.devroeber`
 (beides direkt im Target gesetzt, nicht im xcconfig – Xcode Cloud verlangt das).
