@@ -1,6 +1,6 @@
 # Ein Tool nativ umsetzen
 
-Beispiel Filesharing (geplant v0.2).
+Beispiel Filesharing (umgesetzt 2026-12-12, siehe `Sources/ToolFilesharing/`). Zusätzlich: Testtarget im Paket und im Schema `Devroeber` eintragen, Target in `scripts/linux-test.sh` ausschließen, Endpunkt-Felder aus dem Dienst-Code im Toolbox-Repo übernehmen, nicht raten.
 
 1. **Target anlegen** in `Packages/DevroeberKit/Package.swift`:
    ```swift
@@ -24,7 +24,7 @@ Beispiel Filesharing (geplant v0.2).
    struct FilesharingModule: ToolModule {
        let descriptor: ToolDescriptor
        @MainActor func makeRootView(context: ToolContext) -> AnyView {
-           AnyView(FilesharingHomeView(api: context.api))
+           AnyView(FilesharingView(descriptor: descriptor, context: context))
        }
    }
    ```

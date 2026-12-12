@@ -129,7 +129,8 @@ public actor APIClient {
     }
 
     private func perform<Response>(_ endpoint: Endpoint<Response>) async throws -> (Data, HTTPURLResponse) {
-        try await transmit(makeRequest(method: endpoint.method, path: endpoint.path, body: endpoint.body))
+        try await transmit(makeRequest(method: endpoint.method, path: endpoint.path, body: endpoint.body,
+                                       contentType: endpoint.contentType))
     }
 
     private func transmit(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
@@ -142,13 +143,14 @@ public actor APIClient {
         }
     }
 
-    private func makeRequest(method: HTTPMethod, path: String, body: Data?) -> URLRequest {
+    private func makeRequest(method: HTTPMethod, path: String, body: Data?,
+                             contentType: String = "application/json") -> URLRequest {
         var request = URLRequest(url: environment.url(for: path))
         request.httpMethod = method.rawValue
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if method != .get {
-            // Die Same-Origin-Prüfung des Hubs verlangt JSON als Content-Type.
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            // Die Same-Origin-Prüfung des Hubs verlangt JSON als Content-Type (außer bei Binär-Uploads).
+            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
             request.httpBody = body ?? Data("{}".utf8)
         }
         return request

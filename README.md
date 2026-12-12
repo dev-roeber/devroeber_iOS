@@ -8,7 +8,9 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 - Login mit Benutzername/Passwort (`POST /api/auth/login`), Passwort im Schlüsselbund,
   **stille Neuanmeldung** nach dem 30-Minuten-Timeout (gebremst unter das Server-Limit 5/min).
 - Tool-Liste live aus `GET /api/tools` (rollengefiltert), Live-Status aus `GET /api/tools/health`.
-- Jedes Tool öffnet sich in der App als Web-Modul mit übernommener Sitzung, Downloads → Teilen-Sheet.
+- Native Tool-Oberflächen (Sebastians Vorgabe 2026-12-12: keine übernommene WebUI): **Filesharing** nativ
+  (Senden mit Download-Links, Empfangslinks, Inbox, Upload in 8-MiB-Stücken). Tools ohne native Seite öffnen
+  vorerst noch als Web-Modul (Notfall-Fallback); ytdl, Upscaler, Diktat usw. folgen in dieser Reihenfolge.
 - Windows-VM und Firefox als Vollbild-Hülle (noVNC).
 - Design „Schaltwerk“ (dunkel, Liquid Glass auf der Steuerebene): Tabs Schaltwerk · Einschübe · Fluss · Suche,
   Profil/Einstellungen als Sheet, Zustände Laden, Offline (letzter Stand), Sitzung abgelaufen, Tailnet getrennt,
@@ -28,6 +30,7 @@ Config/                    Shared.xcconfig (Version, Deployment-Target), Info.pl
                            (Team XAGR3K7XDJ und Bundle-ID de.roeber.devroeber stehen direkt im Xcode-Target)
 Packages/DevroeberKit/     gesamte Logik als Swift Package
   Core          API-Client, Login, Keychain, Modelle (UI-frei, unter Linux testbar)
+  ToolFilesharing  natives Filesharing (API: /filesharing/api/send|receive/*)
   ToolKit       ToolModule-Protokoll, Factory, Registry, Tool-Katalog
   DesignSystem  austauschbare Design-Tokens + Bausteine
   WebTools      generisches Web-Modul (WKWebView) + Vollbild-Variante

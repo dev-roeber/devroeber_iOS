@@ -11,12 +11,17 @@ public struct Endpoint<Response: Decodable & Sendable>: Sendable {
     public var body: Data?
     /// Bei `true` wird nach einer 401 still neu angemeldet und einmal wiederholt.
     public var requiresAuth: Bool
+    /// Content-Type bei Requests mit Body. Standard JSON (verlangt die Same-Origin-Prüfung des Hubs);
+    /// Binärdaten (z. B. Upload-Chunks) mit `application/octet-stream`.
+    public var contentType: String
 
-    public init(_ method: HTTPMethod, _ path: String, body: Data? = nil, requiresAuth: Bool = true) {
+    public init(_ method: HTTPMethod, _ path: String, body: Data? = nil, requiresAuth: Bool = true,
+                contentType: String = "application/json") {
         self.method = method
         self.path = path
         self.body = body
         self.requiresAuth = requiresAuth
+        self.contentType = contentType
     }
 
     public static func json<Body: Encodable>(_ method: HTTPMethod, _ path: String, body: Body,

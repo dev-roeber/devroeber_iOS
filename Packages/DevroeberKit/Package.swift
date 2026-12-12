@@ -7,7 +7,7 @@ import PackageDescription
 // Schichten (Abhängigkeiten nur von oben nach unten):
 //   AppFeature   – App-Shell: Login, Tabs, Übersicht, Status, Einstellungen
 //   WebTools     – generisches Web-Modul (WKWebView) für alle Tools ohne native Umsetzung
-//   <Tool…>      – künftig je Tool ein eigenes Target (z. B. ToolFilesharing)
+//   Tool…        – je natives Tool ein eigenes Target (ToolFilesharing, …)
 //   AppleIntelligence – Sprachmodell auf dem Gerät (Foundation Models), z. B. Diktat zusammenfassen
 //   AppleServices – Prüfungen für WeatherKit/CloudKit (Apple Karten braucht nichts)
 //   ToolKit      – ToolModule-Protokoll, Factory, Registry, Tool-Katalog
@@ -24,11 +24,13 @@ let package = Package(
         .target(name: "DesignSystem", resources: [.copy("Resources/Fonts")]),
         .target(name: "ToolKit", dependencies: ["Core"]),
         .target(name: "AppleIntelligence"),
+        .target(name: "ToolFilesharing", dependencies: ["Core", "ToolKit", "DesignSystem"]),
         .target(name: "WebTools", dependencies: ["Core", "ToolKit", "DesignSystem", "AppleIntelligence"]),
         .target(name: "AppleServices"),
-        .target(name: "AppFeature", dependencies: ["Core", "ToolKit", "DesignSystem", "WebTools", "AppleServices"]),
+        .target(name: "AppFeature", dependencies: ["Core", "ToolKit", "DesignSystem", "WebTools", "AppleServices", "ToolFilesharing"]),
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
         .testTarget(name: "ToolKitTests", dependencies: ["ToolKit"]),
         .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"]),
+        .testTarget(name: "ToolFilesharingTests", dependencies: ["ToolFilesharing"]),
     ]
 )
