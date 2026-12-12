@@ -1,0 +1,9 @@
+// Projektweite Einstellungen für das App-Target.
+// Team und Bundle-ID hier zentral – Xcode Cloud nutzt dieselben Werte.
+
+DEVELOPMENT_TEAM = XAGR3K7XDJ
+PRODUCT_BUNDLE_IDENTIFIER = de.roeber.devroeber
+MARKETING_VERSION = 0.1.0
+// Xcode Cloud überschreibt die Build-Nummer beim Archivieren automatisch.
+CURRENT_PROJECT_VERSION = 1
+IPHONEOS_DEPLOYMENT_TARGET = 26.0

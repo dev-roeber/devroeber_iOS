@@ -1,0 +1,10 @@
+.DS_Store
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+.build/
+.swiftpm/
+Packages/DevroeberKit/.swiftpm/
+*.ipa
+*.dSYM.zip

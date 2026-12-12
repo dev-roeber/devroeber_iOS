@@ -1,0 +1,48 @@
+# Xcode Cloud → TestFlight einrichten
+
+Einmalig, ca. 15 Minuten. Werte: Team `XAGR3K7XDJ`, Bundle-ID `de.roeber.devroeber`
+(beides in `Config/Shared.xcconfig`).
+
+## 1. App-ID anlegen (developer.apple.com)
+
+Certificates, Identifiers & Profiles → Identifiers → **+** → App IDs → App →
+Beschreibung „devroeber“, Bundle ID **explizit** `de.roeber.devroeber` → Continue → Register.
+Capabilities vorerst keine. (Associated Domains für Passkeys kommt in v0.2.)
+
+## 2. App in App Store Connect anlegen
+
+Apps → **+** → Neue App → Plattform iOS, Name z. B. „devroeber“ (muss im App Store eindeutig sein,
+sonst „devroeber Hub“), Sprache Deutsch, Bundle-ID `de.roeber.devroeber`, SKU `devroeber-ios`,
+Zugriff: Voller Zugriff → Erstellen.
+
+## 3. Projekt in Xcode öffnen (Mac, Xcode 26)
+
+1. Repo klonen, Branch mit dem Grundgerüst auschecken (nach dem Merge: `main`).
+2. `Devroeber.xcodeproj` öffnen. Xcode löst das lokale Paket `DevroeberKit` selbst auf.
+3. Target „Devroeber“ → Signing & Capabilities: Team sollte „XAGR3K7XDJ“ zeigen,
+   „Automatically manage signing“ an. Einmal auf dein iPhone bauen (⌘R) ist optional, aber ein guter Test.
+
+## 4. Xcode-Cloud-Workflow anlegen
+
+1. In Xcode: Report-Navigator (⌘9) → **Cloud** → „Get Started“ (bzw. Product → Xcode Cloud → Create Workflow).
+2. Produkt **Devroeber** wählen → Workflow bearbeiten:
+   - **Start Conditions:** Branch Changes → Branch `main` (optional zusätzlich Pull Requests).
+   - **Environment:** Xcode „Latest Release“, macOS „Latest“.
+   - **Actions:** Archive → Plattform iOS → Distribution Preparation **TestFlight (Internal Testing Only)**.
+     Optional zusätzlich: Test → Schema Devroeber → Simulator iPhone.
+   - **Post-Actions:** TestFlight Internal Testing → Gruppe auswählen/anlegen (z. B. „Ich“).
+3. **GitHub-Zugriff gewähren:** Xcode leitet zu GitHub; die Xcode-Cloud-App für
+   `dev-roeber/devroeber_iOS` freigeben (bei LH2GPX schon für ein anderes Repo erteilt – hier
+   das neue Repo zusätzlich auswählen).
+4. Ersten Build starten. Signing-Zertifikate verwaltet Xcode Cloud selbst.
+
+## 5. Aufs iPhone
+
+TestFlight-App auf dem iPhone → Build installieren. Jeder Push auf `main` erzeugt danach
+automatisch einen neuen TestFlight-Build; die Build-Nummer setzt Xcode Cloud selbst.
+
+## Hinweise
+
+- `INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO` ist gesetzt → keine Export-Compliance-Frage je Build.
+- Interne Tester brauchen keine Beta-Review.
+- Xcode Cloud: 25 Compute-Stunden/Monat sind im Developer-Programm enthalten.

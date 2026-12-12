@@ -1,0 +1,125 @@
+import SwiftUI
+import WebKit
+import Core
+import ToolKit
+
+/// Zustand einer Web-Ansicht. Hält das WKWebView, übernimmt die Hub-Sitzung und
+/// meldet bei abgelaufener Sitzung still neu an, statt die Web-Login-Seite zu zeigen.
+@MainActor
+@Observable
+final class WebToolModel {
+    let descriptor: ToolDescriptor
+    let context: ToolContext
+    let webView: WKWebView
+
+    var isLoading = false
+    var canGoBack = false
+    var canGoForward = false
+    var errorMessage: String?
+    var downloadedFile: DownloadedFile?
+
+    @ObservationIgnored private var coordinator: WebToolCoordinator?
+    @ObservationIgnored private var lastSilentRelogin: Date?
+    @ObservationIgnored private var didStart = false
+
+    init(descriptor: ToolDescriptor, context: ToolContext) {
+        self.descriptor = descriptor
+        self.context = context
+
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .default()
+        configuration.allowsInlineMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback = []
+        configuration.applicationNameForUserAgent = "devroeberApp/0.1"
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.allowsBackForwardNavigationGestures = true
+        webView.isInspectable = true
+        self.webView = webView
+
+        let coordinator = WebToolCoordinator(model: self)
+        self.coordinator = coordinator
+        webView.navigationDelegate = coordinator
+        webView.uiDelegate = coordinator
+    }
+
+    /// Erstes Laden: Cookies aus der App-Sitzung übernehmen, dann Tool-URL öffnen.
+    func start() async {
+        guard !didStart else { return }
+        didStart = true
+        await CookieBridge.copySharedCookies(into: webView.configuration.websiteDataStore.httpCookieStore)
+        webView.load(URLRequest(url: descriptor.url))
+    }
+
+    /// Von den Navigation-Delegates aufgerufen (statt KVO, Swift-6-sicher).
+    func syncNavigationState() {
+        isLoading = webView.isLoading
+        canGoBack = webView.canGoBack
+        canGoForward = webView.canGoForward
+    }
+
+    func reload() {
+        errorMessage = nil
+        if webView.url == nil {
+            webView.load(URLRequest(url: descriptor.url))
+        } else {
+            webView.reload()
+        }
+    }
+
+    /// Die Web-Oberfläche wollte auf die Hub-Login-Seite: still neu anmelden und Ziel erneut laden.
+    func handleSessionExpired(returnTo url: URL) async {
+        if let lastSilentRelogin, Date().timeIntervalSince(lastSilentRelogin) < 30 {
+            errorMessage = "Sitzung abgelaufen. Bitte in den Einstellungen ab- und wieder anmelden."
+            return
+        }
+        lastSilentRelogin = Date()
+        do {
+            try await context.api.reauthenticate()
+            await CookieBridge.copySharedCookies(into: webView.configuration.websiteDataStore.httpCookieStore)
+            webView.load(URLRequest(url: url))
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func isHubLoginPage(_ url: URL) -> Bool {
+        url.host == context.environment.baseURL.host && url.path == "/login"
+    }
+
+    /// Ziel nach dem Login: der `next`-Parameter der Login-Seite, sonst die Tool-Startseite.
+    func returnURL(fromLoginURL url: URL) -> URL {
+        let next = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == "next" }?.value
+        if let next, next.hasPrefix("/"), !next.hasPrefix("//") {
+            return context.environment.url(for: next.components(separatedBy: "?").first ?? next)
+        }
+        return descriptor.url
+    }
+
+    func fail(_ error: Error) {
+        let nsError = error as NSError
+        // Abbrüche durch neue Navigation und unsere eigene Login-Umleitung sind keine Fehler.
+        if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled { return }
+        if nsError.domain == "WebKitErrorDomain" && nsError.code == 102 { return }
+        if descriptor.scope == .tailnet {
+            errorMessage = "\(error.localizedDescription)\n\nDieses Tool ist nur im Tailnet erreichbar. Ist Tailscale auf dem iPhone aktiv?"
+        } else {
+            errorMessage = error.localizedDescription
+        }
+    }
+}
+
+struct DownloadedFile: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+@MainActor
+enum CookieBridge {
+    /// Übernimmt die Cookies aus dem App-Netzwerkstack (Login) in den WebKit-Speicher.
+    static func copySharedCookies(into store: WKHTTPCookieStore) async {
+        for cookie in HTTPCookieStorage.shared.cookies ?? [] {
+            await store.setCookie(cookie)
+        }
+    }
+}

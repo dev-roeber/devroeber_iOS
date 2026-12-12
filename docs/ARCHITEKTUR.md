@@ -1,0 +1,45 @@
+# Architektur
+
+## Grundidee
+
+Der **Server bestimmt, welche Tools es gibt** (`GET /api/tools`, nach Rolle gefiltert).
+Die App entscheidet nur, **wie** ein Tool dargestellt wird:
+
+```
+/api/tools ──► ToolCatalog (Symbol, Priorität, Reihenfolge) ──► ToolDescriptor
+                                                                   │
+                                          ToolRegistry.module(for:)│
+                                                                   ▼
+                     erste passende ToolModuleFactory  ──►  ToolModule.makeRootView()
+                     sonst Fallback: WebToolFactory           (nativ oder Web)
+```
+
+Ein neues Tool auf dem Server erscheint dadurch **ohne App-Update** als Web-Modul unter „Weitere“.
+Eine native Umsetzung ersetzt das Web-Modul, indem eine Factory vor dem Fallback registriert wird
+(`AppFeature/ToolModules.swift`).
+
+## Anmeldung
+
+| Baustein | Aufgabe |
+|---|---|
+| `APIClient` (actor) | Alle Hub-Requests, Cookie-Sitzung im geteilten Cookie-Speicher |
+| `KeychainCredentialStore` | Benutzer/Passwort je Server, nur dieses Gerät, nach erstem Entsperren |
+| `LoginThrottle` | max. 3 Logins/Minute in der App; nach HTTP 429 15 Minuten Pause |
+| stille Neuanmeldung | 401 → ein Login mit gespeicherten Daten → Request einmal wiederholen; parallele 401er teilen sich einen Login; falsches Passwort → gespeicherte Daten werden gelöscht |
+| Web-Module | übernehmen die Cookies; leitet eine Seite auf `/login` um, meldet die App still neu an und lädt das Ziel erneut |
+
+Geplant: Passkey-Login (v0.2, braucht `apple-app-site-association` auf devroeber.de),
+Geräte-Token statt Passwort (v0.3, Serveränderung).
+
+## Design
+
+`DesignSystem/DesignTokens.swift` hält alle Farben, Abstände, Radien und Schriften.
+`.neutral` = Systemfarben + Liquid Glass als Basis, bis Sebastian eine Richtung aus dem
+Design-Canvas wählt. Liquid Glass nur auf Steuerebene (Tab-Bar, Toolbars, Buttons, schwebende
+Steuerleisten), nicht auf Inhalten (HIG).
+
+## Tailnet-Tools
+
+Server Monitor, Windows-VM, Firefox, n8n u. a. sind nur im Tailnet erreichbar. Auf dem iPhone
+muss Tailscale laufen. Diese Tools haben eine eigene Anmeldung auf ihrem Host; das Web-Modul
+merkt sie sich im WebKit-Speicher.
