@@ -60,6 +60,16 @@
                ReferencedContainer = "container:Packages/DevroeberKit">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "ToolFilesharingTests"
+               BuildableName = "ToolFilesharingTests"
+               BlueprintName = "ToolFilesharingTests"
+               ReferencedContainer = "container:Packages/DevroeberKit">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

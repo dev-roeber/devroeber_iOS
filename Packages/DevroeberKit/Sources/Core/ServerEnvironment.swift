@@ -12,10 +12,14 @@ public struct ServerEnvironment: Sendable, Hashable, Codable {
 
     public var host: String { baseURL.host ?? baseURL.absoluteString }
 
-    /// Baut eine absolute URL zu einem Pfad wie `/api/tools`.
+    /// Baut eine absolute URL zu einem Pfad wie `/api/tools` oder `/x/api/chunk?index=2`.
+    /// Der Query-Teil muss bereits URL-kodiert sein.
     public func url(for path: String) -> URL {
         var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) ?? URLComponents()
-        components.path = path.hasPrefix("/") ? path : "/" + path
+        let parts = path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
+        let pathPart = String(parts[0])
+        components.path = pathPart.hasPrefix("/") ? pathPart : "/" + pathPart
+        components.percentEncodedQuery = parts.count > 1 ? String(parts[1]) : nil
         return components.url ?? baseURL
     }
 }

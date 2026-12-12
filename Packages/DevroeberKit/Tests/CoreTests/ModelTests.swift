@@ -23,3 +23,15 @@ import Testing
         #expect(ServerEnvironment.production.url(for: "api/auth/me").absoluteString == "https://devroeber.de/api/auth/me")
     }
 }
+
+@Suite struct ServerEnvironmentTests {
+    @Test func keepsQueryString() {
+        let url = ServerEnvironment.production.url(for: "/filesharing/api/send/upload/abc/chunk?index=3")
+        #expect(url.absoluteString == "https://devroeber.de/filesharing/api/send/upload/abc/chunk?index=3")
+    }
+
+    @Test func plainPathHasNoQuery() {
+        let url = ServerEnvironment.production.url(for: "api/tools")
+        #expect(url.absoluteString == "https://devroeber.de/api/tools")
+    }
+}
