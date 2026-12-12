@@ -11,6 +11,10 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 - Jedes Tool öffnet sich in der App als Web-Modul mit übernommener Sitzung, Downloads → Teilen-Sheet.
 - Windows-VM und Firefox als Vollbild-Hülle (noVNC).
 - Tabs: Tools · Status · Einstellungen · Suche (iOS-26-Tab-Bar mit Liquid Glass).
+
+In Arbeit (Branch `claude/schaltwerk-design`, nicht auf main): Design „Schaltwerk“ mit den Tabs
+Schaltwerk · Einschübe · Fluss · Suche, Profil als Sheet und den Zuständen Offline, Sitzung abgelaufen,
+Tailnet getrennt, 403 und 502.
 - Keine Serveränderungen nötig.
 
 ## Aufbau

@@ -31,12 +31,18 @@ Eine native Umsetzung ersetzt das Web-Modul, indem eine Factory vor dem Fallback
 Geplant: Passkey-Login (v0.2, braucht `apple-app-site-association` auf devroeber.de),
 Geräte-Token statt Passwort (v0.3, Serveränderung).
 
-## Design
+## Design „Schaltwerk“
 
-`DesignSystem/DesignTokens.swift` hält alle Farben, Abstände, Radien und Schriften.
-`.neutral` = Systemfarben + Liquid Glass als Basis, bis Sebastian eine Richtung aus dem
-Design-Canvas wählt. Liquid Glass nur auf Steuerebene (Tab-Bar, Toolbars, Buttons, schwebende
-Steuerleisten), nicht auf Inhalten (HIG).
+Freigegeben am 2026-12-12 (Canvas-Version 1797115758-14f1, Übergabe in den Projektdateien
+`design/schaltwerk-uebergabe.md`).
+
+- `DesignSystem/DesignTokens.swift`: Farben, Abstände, Radien, Bewegung. `Typography.swift`: Inter Tight
+  und JetBrains Mono (OFL, im Paket gebündelt, Registrierung beim Start über `SchaltwerkFonts.register()`).
+- Bausteine: Status-LED/-Pille, LED-Trio, Bauteil- und Zonen-Tag, Kicker, Heatmap-Streifen, Punktraster-Hintergrund.
+- `ToolKit/ToolWiring.swift`: Bauteil, Gruppe, Port und Signalweg je Tool (aus Caddyfile, Stand 2026-12-12).
+  Ändert sich die Verdrahtung auf dem Server, muss diese Tabelle nachgezogen werden.
+- Glas nur auf Steuerebene (Tab-Bar, Toolbars, Buttons, Sheets); Inhaltskarten sind feste Flächen `#0B1220`.
+- Daten, die der Server nicht liefert (Durchsatz, Verlauf), zeigt die App als „keine Daten“.
 
 ## Tailnet-Tools
 
