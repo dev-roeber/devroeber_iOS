@@ -15,8 +15,8 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   403 und 502 in Web-Modulen.
 - Tool-Seite mit Signalweg je Web-Modul (Info-Symbol), Profil im Design, Ereignisse (von der App beobachtete
   Zustandswechsel, der Server führt kein Protokoll), Querformat mit 58 pt Rand. Widgets und Live-Aktivität folgen.
-- In Arbeit (Branch `claude/apple-intelligence`, nicht auf main): Diktat-Zusammenfassung auf dem Gerät
-  (Apple Intelligence) und Siri/Kurzbefehle „Serverstatus“ und „Link mit ytdl laden“.
+- Diktat-Zusammenfassung auf dem Gerät (Apple Intelligence, nur auf Geräten mit Apple Intelligence) und
+  Siri/Kurzbefehle „Serverstatus“ und „Link mit ytdl laden“ (kopiert den Link und öffnet ytdl).
 - Keine Serveränderungen nötig.
 
 ## Aufbau
