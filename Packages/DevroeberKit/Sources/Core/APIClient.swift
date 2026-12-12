@@ -129,8 +129,10 @@ public actor APIClient {
     }
 
     private func perform<Response>(_ endpoint: Endpoint<Response>) async throws -> (Data, HTTPURLResponse) {
-        try await transmit(makeRequest(method: endpoint.method, path: endpoint.path, body: endpoint.body,
-                                       contentType: endpoint.contentType))
+        var request = makeRequest(method: endpoint.method, path: endpoint.path, body: endpoint.body,
+                                  contentType: endpoint.contentType)
+        for (name, value) in endpoint.headers { request.setValue(value, forHTTPHeaderField: name) }
+        return try await transmit(request)
     }
 
     private func transmit(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {

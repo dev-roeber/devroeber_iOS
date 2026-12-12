@@ -10,8 +10,11 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 - Tool-Liste live aus `GET /api/tools` (rollengefiltert), Live-Status aus `GET /api/tools/health`.
 - Native Tool-Oberflächen (Sebastians Vorgabe 2026-12-12: keine übernommene WebUI): **Filesharing** nativ
   (Senden mit Download-Links, Empfangslinks, Inbox, Upload in 8-MiB-Stücken) und **ytdl** nativ (Audio/Video,
-  Qualität, Playlist, Live-Fortschritt per WebSocket, fertige Dateien teilen). Tools ohne native Seite öffnen
-  vorerst noch als Web-Modul (Notfall-Fallback); Upscaler, Diktat usw. folgen in dieser Reihenfolge.
+  Qualität, Playlist, Live-Fortschritt per WebSocket, fertige Dateien teilen) und **Upscaler** nativ (GPU-PC-Status
+  mit Last/VRAM/Temperatur, Foto/Video aus Mediathek oder Dateien, 2×/4×, Modus, Modell, Gesichter, Format/Codec,
+  Vorher/Nachher-Vorschau, Pause/Neustart/Löschen, Ergebnis sichern; Fortschritt per Abfrage alle 2 s, der Dienst
+  hat keinen WebSocket; HEIC wird vor dem Upload in JPEG umgewandelt). Tools ohne native Seite öffnen vorerst noch
+  als Web-Modul (Notfall-Fallback); Diktat, Server Monitor usw. folgen in dieser Reihenfolge.
 - Windows-VM und Firefox als Vollbild-Hülle (noVNC).
 - Design „Schaltwerk“ (dunkel, Liquid Glass auf der Steuerebene): Tabs Schaltwerk · Einschübe · Fluss · Suche,
   Profil/Einstellungen als Sheet, Zustände Laden, Offline (letzter Stand), Sitzung abgelaufen, Tailnet getrennt,
@@ -33,6 +36,7 @@ Packages/DevroeberKit/     gesamte Logik als Swift Package
   Core          API-Client, Login, Keychain, Modelle (UI-frei, unter Linux testbar)
   ToolFilesharing  natives Filesharing (API: /filesharing/api/send|receive/*)
   ToolYtdl      natives ytdl (API: /ytdl/api/jobs, WS /ytdl/ws)
+  ToolUpscaler  nativer Upscaler (API: /upscaler/api/uploads|jobs|gpu|pc/status)
   ToolKit       ToolModule-Protokoll, Factory, Registry, Tool-Katalog
   DesignSystem  austauschbare Design-Tokens + Bausteine
   WebTools      generisches Web-Modul (WKWebView) + Vollbild-Variante

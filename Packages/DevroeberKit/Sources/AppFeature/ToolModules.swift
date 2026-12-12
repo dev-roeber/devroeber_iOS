@@ -2,6 +2,7 @@ import ToolKit
 import WebTools
 import ToolFilesharing
 import ToolYtdl
+import ToolUpscaler
 
 /// Zentrale Liste der Tool-Module. Hier wird ein neues natives Tool eingehängt:
 ///
@@ -16,7 +17,8 @@ public enum ToolModules {
         factories: [
             FilesharingToolFactory(),
             YtdlToolFactory(),
-            // Geplant: Upscaler, Diktat, Dawarich, Server Monitor … (Reihenfolge laut Sebastian)
+            UpscalerToolFactory(),
+            // Geplant: Diktat, Dawarich, Server Monitor … (Reihenfolge laut Sebastian)
             ImmersiveWebToolFactory(toolIDs: ["windows-vm", "firefox"]),
         ],
         fallback: WebToolFactory()
