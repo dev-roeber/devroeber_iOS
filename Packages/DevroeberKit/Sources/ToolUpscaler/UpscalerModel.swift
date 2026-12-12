@@ -78,15 +78,16 @@ public final class UpscalerModel {
         let scoped = original.startAccessingSecurityScopedResource()
         defer { if scoped { original.stopAccessingSecurityScopedResource() } }
 
-        var url = original
-        var upload = Upload(filename: original.lastPathComponent, size: 0)
+        let upload = Upload(filename: original.lastPathComponent, size: 0)
         uploads.insert(upload, at: 0)
+        let localID = upload.id
+        // Keine lokale `var` in Closures (Release-Build -O meldet sonst ein mögliches Datenrennen).
         func update(_ change: (inout Upload) -> Void) {
-            change(&upload)
-            if let index = uploads.firstIndex(where: { $0.id == upload.id }) { uploads[index] = upload }
+            guard let index = uploads.firstIndex(where: { $0.id == localID }) else { return }
+            change(&uploads[index])
         }
 
-        if let converted = Self.convertHEICIfNeeded(url) { url = converted }
+        let url = Self.convertHEICIfNeeded(original) ?? original
         guard let mediaType = UpscalerAPI.mediaType(forFilename: url.lastPathComponent) else {
             update { $0.phase = .failed("Dateityp wird nicht unterstützt (Foto oder Video wählen).") }
             return
@@ -113,12 +114,13 @@ public final class UpscalerModel {
                 let snapshot = try await api.send(UpscalerAPI.chunk(uploadID: start.uploadId, offset: offset,
                                                                     data: data, total: size))
                 offset = snapshot.offset
-                update { $0.sentBytes = offset }
+                let sent = snapshot.offset
+                update { $0.sentBytes = sent }
             }
             _ = try await api.send(UpscalerAPI.completeUpload(start.uploadId))
             update { $0.phase = .creating }
             _ = try await api.send(UpscalerAPI.createJob(uploadID: start.uploadId, mediaType: mediaType, options: options))
-            uploads.removeAll { $0.id == upload.id }
+            uploads.removeAll { $0.id == localID }
             await reload()
             startLive()
         } catch {
