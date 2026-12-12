@@ -9,7 +9,7 @@ import PackageDescription
 //   WebTools     – generisches Web-Modul (WKWebView) für alle Tools ohne native Umsetzung
 //   <Tool…>      – künftig je Tool ein eigenes Target (z. B. ToolFilesharing)
 //   ToolKit      – ToolModule-Protokoll, Factory, Registry, Tool-Katalog
-//   DesignSystem – austauschbare Design-Tokens + kleine Bausteine
+//   DesignSystem – Designsystem „Schaltwerk“: Tokens, Schriften, Bausteine
 //   Core         – API-Client, Login, Keychain, Modelle (ohne UI)
 let package = Package(
     name: "DevroeberKit",
@@ -19,11 +19,12 @@ let package = Package(
     ],
     targets: [
         .target(name: "Core"),
-        .target(name: "DesignSystem"),
+        .target(name: "DesignSystem", resources: [.copy("Resources/Fonts")]),
         .target(name: "ToolKit", dependencies: ["Core"]),
         .target(name: "WebTools", dependencies: ["Core", "ToolKit", "DesignSystem"]),
         .target(name: "AppFeature", dependencies: ["Core", "ToolKit", "DesignSystem", "WebTools"]),
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
         .testTarget(name: "ToolKitTests", dependencies: ["ToolKit"]),
+        .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"]),
     ]
 )

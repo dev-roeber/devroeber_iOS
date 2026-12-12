@@ -37,3 +37,30 @@ let sampleToolsJSON = #"{"ok": true, "tools": [{"name": "KI-Chat", "icon": "💬
         #expect(descriptor.symbol == "square.dashed")
     }
 }
+
+@Suite struct ToolWiringTests {
+    @Test func everyCatalogToolHasWiring() {
+        for entry in ToolCatalog.entries {
+            #expect(ToolWiring.byToolID[entry.id] != nil, "Verdrahtung fehlt: \(entry.id)")
+        }
+    }
+
+    @Test func pathsStartOnDevice() {
+        for (id, wiring) in ToolWiring.byToolID {
+            #expect(wiring.path.first?.zone == .device, "\(id)")
+            #expect(wiring.path.count >= 3, "\(id)")
+        }
+    }
+
+    @Test func windowsVMIsAdminOnly() throws {
+        let tools = try ToolCatalogTests().sampleTools()
+        let descriptors = ToolCatalog.descriptors(from: tools)
+        let vm = try #require(descriptors.first { $0.id == "windows-vm" })
+        #expect(vm.adminOnly)
+        #expect(vm.part == "U9")
+        #expect(vm.group == .remote)
+        let ytdl = try #require(descriptors.first { $0.id == "ytdl" })
+        #expect(!ytdl.adminOnly)
+        #expect(ytdl.group == .media)
+    }
+}

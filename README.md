@@ -10,7 +10,9 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 - Tool-Liste live aus `GET /api/tools` (rollengefiltert), Live-Status aus `GET /api/tools/health`.
 - Jedes Tool öffnet sich in der App als Web-Modul mit übernommener Sitzung, Downloads → Teilen-Sheet.
 - Windows-VM und Firefox als Vollbild-Hülle (noVNC).
-- Tabs: Tools · Status · Einstellungen · Suche (iOS-26-Tab-Bar mit Liquid Glass).
+- Design „Schaltwerk“ (dunkel, Liquid Glass auf der Steuerebene): Tabs Schaltwerk · Einschübe · Fluss · Suche,
+  Profil/Einstellungen als Sheet, Zustände Laden, Offline (letzter Stand), Sitzung abgelaufen, Tailnet getrennt,
+  403 und 502 in Web-Modulen. Tool-Seiten (E3) und Querformat (E4) folgen.
 - Keine Serveränderungen nötig.
 
 ## Aufbau
@@ -35,7 +37,7 @@ Mehr: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md) · [docs/NEUES-TOOL.md](docs/NE
 
 ## Tests
 
-- Stand 2026-12-12: 16 Tests grün unter Linux (Swift 6.2) und im iOS-Simulator (Xcode 26.6, GitHub Actions).
+- Stand 2026-12-12: 19 Logiktests (Core, ToolKit) grün unter Linux (Swift 6.2); im iOS-Simulator (Xcode 26.6, GitHub Actions) laufen zusätzlich 3 DesignSystem-Tests (u. a. Schriften geladen), alle grün.
 
-- In Xcode: Schema `Devroeber` → Product › Test (CoreTests, ToolKitTests).
+- In Xcode: Schema `Devroeber` → Product › Test (CoreTests, ToolKitTests, DesignSystemTests).
 - Ohne Mac (Logik): `docker run --rm -v "$PWD/Packages/DevroeberKit":/pkg -v "$PWD/scripts":/scripts -w /pkg swift:6.2 bash /scripts/linux-test.sh`

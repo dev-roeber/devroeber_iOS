@@ -17,6 +17,8 @@ final class WebToolModel {
     var canGoForward = false
     var errorMessage: String?
     var downloadedFile: DownloadedFile?
+    /// HTTP-Problem der Hauptseite (403, 502 …), zeigt den passenden Zustand über der Seite.
+    var httpProblem: HTTPProblem?
 
     @ObservationIgnored private var coordinator: WebToolCoordinator?
     @ObservationIgnored private var lastSilentRelogin: Date?
@@ -105,6 +107,19 @@ final class WebToolModel {
             errorMessage = "\(error.localizedDescription)\n\nDieses Tool ist nur im Tailnet erreichbar. Ist Tailscale auf dem iPhone aktiv?"
         } else {
             errorMessage = error.localizedDescription
+        }
+    }
+}
+
+enum HTTPProblem: Equatable {
+    case forbidden
+    case badGateway(Int)
+
+    init?(status: Int) {
+        switch status {
+        case 403: self = .forbidden
+        case 502, 503, 504: self = .badGateway(status)
+        default: return nil
         }
     }
 }

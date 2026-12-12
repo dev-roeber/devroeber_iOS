@@ -1,27 +1,43 @@
 import SwiftUI
+import DesignSystem
 
 enum AppTab: Hashable {
-    case tools, status, settings, search
+    case schaltwerk, einschuebe, fluss, search
 }
 
+/// Haupt-Tabs laut Design: Schaltwerk, Einschübe, Fluss und Suche als eigener Tab.
+/// Profil und Einstellungen öffnen als Sheet über den Avatar-Knopf.
 struct MainTabView: View {
-    @State private var selection: AppTab = .tools
+    @Environment(AppModel.self) private var model
+    @State private var selection: AppTab = .schaltwerk
+    @State private var presenter = ToolPresenter()
+    @State private var profile = ProfileRouter()
 
     var body: some View {
         TabView(selection: $selection) {
-            Tab("Tools", systemImage: "square.grid.2x2", value: AppTab.tools) {
-                ToolsHomeView()
+            Tab("Schaltwerk", systemImage: "cpu", value: AppTab.schaltwerk) {
+                SchaltwerkView()
             }
-            Tab("Status", systemImage: "waveform.path.ecg", value: AppTab.status) {
-                StatusView()
+            Tab("Einschübe", systemImage: "square.stack.3d.up", value: AppTab.einschuebe) {
+                EinschuebeView()
             }
-            Tab("Einstellungen", systemImage: "gearshape", value: AppTab.settings) {
-                SettingsView()
+            Tab("Fluss", systemImage: "point.topleft.down.to.point.bottomright.curvepath", value: AppTab.fluss) {
+                FlussView()
             }
             Tab(value: AppTab.search, role: .search) {
                 ToolSearchView()
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .environment(presenter)
+        .environment(profile)
+        .fullScreenCover(item: $presenter.fullScreenTool) { tool in
+            model.module(for: tool).makeRootView(context: model.toolContext)
+                .environment(model)
+        }
+        .sheet(isPresented: $profile.isPresented) {
+            SettingsView()
+                .presentationDetents([.large])
+        }
     }
 }
