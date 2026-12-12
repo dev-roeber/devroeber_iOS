@@ -4,6 +4,7 @@ import WebKit
 import Core
 import ToolKit
 import DesignSystem
+import AppleIntelligence
 
 struct WebToolScreen: View {
     let descriptor: ToolDescriptor
@@ -12,6 +13,7 @@ struct WebToolScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showInfo = false
     @Environment(\.designTokens) private var tokens
+    @State private var digestText: DigestText?
 
     init(descriptor: ToolDescriptor, context: ToolContext, immersive: Bool) {
         self.descriptor = descriptor
@@ -25,6 +27,9 @@ struct WebToolScreen: View {
             .sheet(item: $model.downloadedFile) { file in
                 ActivityView(items: [file.url])
                     .presentationDetents([.medium, .large])
+            }
+            .sheet(item: $digestText) { item in
+                DigestSheet(text: item.text)
             }
             .sheet(isPresented: $showInfo) {
                 ToolInfoSheet(descriptor: descriptor)
@@ -67,6 +72,11 @@ struct WebToolScreen: View {
                     ToolbarItemGroup(placement: .bottomBar) {
                         Button("Neu laden", systemImage: "arrow.clockwise") { model.reload() }
                         ShareLink(item: model.webView.url ?? descriptor.url)
+                        if descriptor.id == "diktat" {
+                            Button("Zusammenfassen", systemImage: "sparkles") {
+                                Task { digestText = DigestText(text: await model.transcriptText()) }
+                            }
+                        }
                     }
                 }
         }
@@ -171,6 +181,11 @@ private struct HTTPProblemView: View {
             "Caddy erreicht \(descriptor.title) gerade nicht. Der Dienst ist vermutlich gestoppt oder startet neu."
         }
     }
+}
+
+private struct DigestText: Identifiable {
+    let id = UUID()
+    let text: String
 }
 
 private struct WebViewContainer: UIViewRepresentable {

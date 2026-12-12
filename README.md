@@ -15,6 +15,8 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   403 und 502 in Web-Modulen.
 - Tool-Seite mit Signalweg je Web-Modul (Info-Symbol), Profil im Design, Ereignisse (von der App beobachtete
   Zustandswechsel, der Server führt kein Protokoll), Querformat mit 58 pt Rand. Widgets und Live-Aktivität folgen.
+- Diktat-Zusammenfassung auf dem Gerät (Apple Intelligence, nur auf Geräten mit Apple Intelligence) und
+  Siri/Kurzbefehle „Serverstatus“ und „Link mit ytdl laden“ (kopiert den Link und öffnet ytdl).
 - Keine Serveränderungen nötig.
 
 ## Aufbau
@@ -29,6 +31,7 @@ Packages/DevroeberKit/     gesamte Logik als Swift Package
   ToolKit       ToolModule-Protokoll, Factory, Registry, Tool-Katalog
   DesignSystem  austauschbare Design-Tokens + Bausteine
   WebTools      generisches Web-Modul (WKWebView) + Vollbild-Variante
+  AppleIntelligence Sprachmodell auf dem Gerät (Diktat zusammenfassen)
   AppleServices WeatherKit-/CloudKit-Prüfung (Vorbereitung, Apple Karten braucht nichts)
   AppFeature    App-Shell: Login, Tabs, Übersicht, Status, Einstellungen, Suche
 ci_scripts/                nur für Xcode Cloud (derzeit nicht genutzt)

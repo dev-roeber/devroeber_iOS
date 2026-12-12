@@ -31,6 +31,8 @@ struct ToolLink<Label: View>: View {
 @Observable
 final class ToolPresenter {
     var fullScreenTool: ToolDescriptor?
+    /// Normales Tool, das außerhalb der Tabs geöffnet wird (Kurzbefehl, Siri).
+    var pushedTool: ToolDescriptor?
 }
 
 /// Gemeinsame Hülle der Haupt-Tabs: dunkler Grund, Punktraster, Navigation zu Tools, Profil-Knopf.

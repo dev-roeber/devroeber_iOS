@@ -19,6 +19,8 @@ public final class AppModel {
     public private(set) var isRefreshing = false
     public private(set) var lastHealthUpdate: Date?
     public var lastError: String?
+    /// Von Siri/Kurzbefehlen angefordertes Tool (Katalog-ID, z. B. `ytdl`); die Tabs öffnen es.
+    public var requestedToolID: String?
     /// Letzter Abruf scheiterte an der Verbindung; angezeigt wird der Offline-Stand.
     public private(set) var isOffline = false
     /// Zeitpunkt des Offline-Stands (letzte erfolgreiche Tool-Liste).
@@ -43,6 +45,9 @@ public final class AppModel {
         self.registry = registry
         self.toolContext = ToolContext(api: api)
     }
+
+    /// Eine Instanz für App und App Intents.
+    public static let shared = AppModel.live()
 
     /// Produktivkonfiguration: devroeber.de + Schlüsselbund.
     public static func live() -> AppModel {
@@ -179,6 +184,21 @@ public final class AppModel {
     public func statusLevel(for tool: ToolDescriptor) -> StatusLevel {
         guard let health = health(for: tool) else { return .unknown }
         return StatusLevel(health.level)
+    }
+
+    /// Kurzer Klartext-Status für Siri: lädt Tools und Status frisch.
+    public func statusSentence() async -> String {
+        if user == nil { await bootstrap() }
+        guard user != nil else { return "Nicht angemeldet. Bitte die App öffnen und anmelden." }
+        await refresh()
+        if isOffline { return "Keine Verbindung zu \(environment.host)." }
+        guard !healthByName.isEmpty else { return "Für den Status liegen keine Daten vor." }
+        let broken = tools.filter { statusLevel(for: $0) == .offline }.map(\.title)
+        let waiting = tools.filter { statusLevel(for: $0) == .degraded }.map(\.title)
+        var sentence = "\(count(.online)) von \(tools.count) Diensten laufen."
+        if !broken.isEmpty { sentence += " Gestört: " + broken.joined(separator: ", ") + "." }
+        if !waiting.isEmpty { sentence += " Wartet: " + waiting.joined(separator: ", ") + "." }
+        return sentence
     }
 
     private func recordChanges(from previous: [String: ToolHealth]) {
