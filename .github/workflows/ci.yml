@@ -36,9 +36,21 @@ jobs:
             -destination "id=${{ steps.sim.outputs.udid }}" \
             CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:" build.log | head -50; tail -30 build.log; exit 1; }
           grep -E "Test Suite|Executed|passed|BUILD" build.log | tail -20
+      - name: Release-Build (wie Archiv für TestFlight, -O, ohne Signierung)
+        shell: bash
+        run: |
+          xcodebuild build \
+            -project Devroeber.xcodeproj \
+            -scheme Devroeber \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            CODE_SIGNING_ALLOWED=NO > release.log 2>&1 || { grep -E "error:" release.log | head -50; tail -30 release.log; exit 1; }
+          grep -E "BUILD" release.log | tail -5
       - name: Build-Log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: build-log
-          path: build.log
+          path: |
+            build.log
+            release.log

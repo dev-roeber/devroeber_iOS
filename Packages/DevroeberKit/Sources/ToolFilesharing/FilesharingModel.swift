@@ -69,12 +69,14 @@ public final class FilesharingModel {
 
         let filename = url.lastPathComponent
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map { Int64($0) } ?? 0
-        var upload = Upload(filename: filename, size: size)
+        let upload = Upload(filename: filename, size: size)
         uploads.insert(upload, at: 0)
-
+        let localID = upload.id
+        // Kein Capture einer lokalen `var` in Closures: im Release-Build (-O) meldet Swift 6 sonst
+        // „sending 'upload' risks causing data races“.
         func update(_ change: (inout Upload) -> Void) {
-            change(&upload)
-            if let index = uploads.firstIndex(where: { $0.id == upload.id }) { uploads[index] = upload }
+            guard let index = uploads.firstIndex(where: { $0.id == localID }) else { return }
+            change(&uploads[index])
         }
 
         guard size > 0 else {
