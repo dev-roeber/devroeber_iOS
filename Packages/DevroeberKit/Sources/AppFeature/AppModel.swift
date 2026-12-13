@@ -209,6 +209,13 @@ public final class AppModel {
         }
     }
 
+    /// Laufende Aufträge (ytdl, Diktat, Upscaler) als Klartext für Siri.
+    public func jobsSentence() async -> String {
+        if user == nil { await bootstrap() }
+        guard user != nil else { return "Nicht angemeldet. Bitte die App öffnen und anmelden." }
+        return await JobsSummary.load(api: api).sentence
+    }
+
     /// Kurzer Klartext-Status für Siri: lädt Tools und Status frisch.
     public func statusSentence() async -> String {
         if user == nil { await bootstrap() }
