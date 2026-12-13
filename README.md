@@ -17,7 +17,12 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   Mikrofon als PCM 16 kHz über WebSocket `/diktat/ws/live` mit Zwischentext und Pegel, Audiodatei hochladen,
   Aufträge mit Pause/Fortsetzen/Abbrechen, Verlauf mit Suche, Titel/Text bearbeiten, KI-Aufräumen auf dem Server,
   Zusammenfassung auf dem Gerät, Export .md/.txt, Vault nur für Admins, Sprecher umbenennen). Tools ohne native
-  Seite öffnen vorerst noch als Web-Modul (Notfall-Fallback); Server Monitor usw. folgen in dieser Reihenfolge.
+  Seite öffnen vorerst noch als Web-Modul (Notfall-Fallback); Windows-VM/Firefox-Steuerung und der Rest folgen.
+- **Server Monitor** nativ (nur Admin, nur über Tailscale): CPU je Kern, RAM, Load, Temperatur, Netzrate,
+  Verlauf seit Öffnen, Dienste, Container, Prozesse, Schnittstellen, Datenträger. Der Dienst läuft auf dem
+  Tailnet-Host `devroeber.tail71a8bc.ts.net:8452`, für den iOS das Hub-Cookie nicht mitschickt; die App setzt
+  dort den Cookie-Header mit derselben Sitzung selbst (gleiche Sitzungsdatenbank). Das Terminal ist in der App
+  noch nicht eingebaut (braucht Step-up mit Passwort/Passkey).
 - Windows-VM und Firefox als Vollbild-Hülle (noVNC).
 - Design „Schaltwerk“ (dunkel, Liquid Glass auf der Steuerebene): Tabs Schaltwerk · Einschübe · Fluss · Suche,
   Profil/Einstellungen als Sheet, Zustände Laden, Offline (letzter Stand), Sitzung abgelaufen, Tailnet getrennt,
@@ -40,6 +45,7 @@ Packages/DevroeberKit/     gesamte Logik als Swift Package
   ToolFilesharing  natives Filesharing (API: /filesharing/api/send|receive/*)
   ToolYtdl      natives ytdl (API: /ytdl/api/jobs, WS /ytdl/ws)
   ToolUpscaler  nativer Upscaler (API: /upscaler/api/uploads|jobs|gpu|pc/status)
+  ToolServerMonitor nativer Server Monitor (API: Tailnet :8452 /server/api/v1/*)
   ToolDiktat    natives Diktat (API: /diktat/api/upload|jobs|dictations, WS /diktat/ws/live)
   ToolKit       ToolModule-Protokoll, Factory, Registry, Tool-Katalog
   DesignSystem  austauschbare Design-Tokens + Bausteine
