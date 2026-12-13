@@ -1,7 +1,7 @@
-# devroeber App-Icon · 01 Bauteil U1 (final)
+# devroeber App-Icon · 51c Fenster mit Prompt >_ und Wolke (final)
 
 - `AppIcon.appiconset/`: direkt einsetzbar als `App/Assets.xcassets/AppIcon.appiconset` (iOS 18+/26: Standard, Dunkel, Getönt je 1024×1024, ohne Alpha).
-- `icon-composer-ebenen/`: flache Ebenen (SVG + PNG) für Apples Icon Composer: 0 Hintergrund, 1 Pins, 2 Chip, 3 d. Glas, Glanz, Schatten und die Variante „Klar“ erzeugt Icon Composer selbst (Icon Composer läuft nur auf dem Mac).
+- `icon-composer-ebenen/`: flache Ebenen (SVG + PNG) für Apples Icon Composer: 0 Hintergrund, 1 Fenster, 2 Punkte, 3 Prompt, 4 Cursor, 5 Wolke. Glas, Glanz, Schatten und die Variante „Klar“ erzeugt Icon Composer selbst (Icon Composer läuft nur auf dem Mac).
 - `svg/`: vollständige Vektor-Icons je Erscheinungsbild, dazu eine Simulation von „Klar“.
 - `generator.py`: Generator (Python, ohne Abhängigkeiten). Rendern zu PNG per Playwright/Chromium.
 
