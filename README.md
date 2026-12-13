@@ -46,7 +46,10 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 - Widget-Erweiterung (Design 7): Status-Widget im Schaltwerk-Stil (klein mit Ring aktiver Tools; mittel mit
   Mini-Platine, je Tool ein Bauteil mit echter Nummer und Zustands-LED; Sperrbildschirm rund, rechteckig und
   einzeilig) mit „Alles im Fluss“ bzw. Zahl gestörter Tools und deren Bauteilen aus `/api/tools/health`, Aktualisierung etwa alle 15 Minuten (iOS
-  entscheidet den genauen Zeitpunkt). Live-Aktivität für laufende ytdl-Aufträge (Sperrbildschirm, Dynamic Island);
+  entscheidet den genauen Zeitpunkt). Widget „Einschübe“ (klein, mittel): Heatmap der Antwortzeit über 24 h für
+  ytdl, Diktat, KI-Chat, Upscaler, Filesharing (mittel zusätzlich Server Monitor, Windows-VM); das Widget misst
+  selbst bei jeder Aktualisierung, unabhängig von der App, und zeigt an, wie viele der 48 Felder schon gemessen
+  sind. Widget „Jobs“ (klein, Sperrbildschirm): laufende Aufträge aus ytdl, Diktat und Upscaler. Live-Aktivität für laufende ytdl-Aufträge (Sperrbildschirm, Dynamic Island);
   die App aktualisiert sie nur, solange sie geöffnet ist und Fortschritt empfängt (kein Push). Das Widget liest die
   Anmeldung aus einer geteilten Schlüsselbund-Gruppe; vorhandene Anmeldedaten übernimmt die App beim ersten Start.
 - Diktat-Zusammenfassung auf dem Gerät (Apple Intelligence, nur auf Geräten mit Apple Intelligence) und

@@ -17,6 +17,8 @@ struct DevroeberWidgets: WidgetBundle {
 
     var body: some Widget {
         StatusWidget()
+        RackWidget()
+        JobsWidget()
         YtdlLiveActivity()
     }
 }
@@ -106,12 +108,10 @@ struct StatusProvider: TimelineProvider {
 
     /// Meldet sich mit den Zugangsdaten aus der gemeinsamen Schlüsselbund-Gruppe an und liest `/api/tools/health`.
     static func load() async -> StatusEntry {
-        let environment = ServerEnvironment.production
-        let api = APIClient(environment: environment,
-                            credentials: KeychainCredentialStore(environment: environment,
-                                                                 accessGroup: KeychainCredentialStore.sharedAccessGroup))
+        let api = WidgetAPI.make()
         do {
             let response = try await api.send(HubAPI.toolHealth)
+            await WidgetTelemetry.record(response.tools)
             return StatusEntry(date: .now, snapshot: StatusSnapshot(health: response.tools), error: nil)
         } catch {
             return StatusEntry(date: .now, snapshot: nil, error: "App öffnen und anmelden")
@@ -336,6 +336,262 @@ struct BoardView: View {
                 .foregroundStyle(Schaltwerk.muted)
                 .fixedSize()
         }
+    }
+}
+
+// MARK: - Gemeinsames
+
+enum WidgetAPI {
+    /// Hub-Client mit den Zugangsdaten aus der gemeinsamen Schlüsselbund-Gruppe.
+    static func make() -> APIClient {
+        let environment = ServerEnvironment.production
+        return APIClient(environment: environment,
+                         credentials: KeychainCredentialStore(environment: environment,
+                                                              accessGroup: KeychainCredentialStore.sharedAccessGroup))
+    }
+}
+
+/// Eigener 24-h-Verlauf des Widgets: jede Aktualisierung ist ein Messpunkt (UserDefaults der Erweiterung).
+/// Die App misst getrennt davon in ihrem eigenen Speicher.
+enum WidgetTelemetry {
+    static func record(_ tools: [ToolHealth]) async {
+        await MainActor.run { TelemetryStore().record(tools) }
+    }
+
+    static func rows(ids: [String]) async -> [RackRow] {
+        await MainActor.run {
+            let store = TelemetryStore()
+            let now = Date()
+            return ids.compactMap { id -> RackRow? in
+                guard let wiring = ToolWiring.byToolID[id] else { return nil }
+                // Name in /api/tools/health finden, dessen Katalog-Eintrag diese ID hat.
+                let name = store.series.keys.first { ToolCatalog.entry(forName: $0)?.id == id }
+                let heat = name.map { store.series(for: $0).heat(now: now) } ?? Array(repeating: nil, count: TelemetrySeries.slotCount)
+                return RackRow(id: id, part: wiring.part, heat: heat)
+            }
+        }
+    }
+}
+
+// MARK: - Einschübe-Widget (24 h)
+
+struct RackRow: Identifiable, Sendable {
+    let id: String
+    let part: String
+    let heat: [Double?]
+
+    var measured: Int { heat.compactMap { $0 }.count }
+}
+
+struct RackEntry: TimelineEntry {
+    let date: Date
+    let rows: [RackRow]
+    let error: String?
+}
+
+struct RackProvider: TimelineProvider {
+    /// Reihenfolge wie im Design 7.1 (J2 ytdl, U6 Diktat, U4 KI-Chat, U7 Upscaler, U8 Filesharing), dann weitere.
+    static let ids = ["ytdl", "diktat", "ki-chat", "upscaler", "filesharing", "server-monitor", "windows-vm"]
+
+    func placeholder(in context: Context) -> RackEntry {
+        let rows = Self.ids.enumerated().compactMap { index, id -> RackRow? in
+            guard let wiring = ToolWiring.byToolID[id] else { return nil }
+            let heat: [Double?] = (0..<TelemetrySeries.slotCount).map { slot in
+                Double((slot * 7 + index * 13) % 10) / 10
+            }
+            return RackRow(id: id, part: wiring.part, heat: heat)
+        }
+        return RackEntry(date: .now, rows: rows, error: nil)
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping @Sendable (RackEntry) -> Void) {
+        if context.isPreview {
+            completion(placeholder(in: context))
+            return
+        }
+        Task { completion(await Self.load()) }
+    }
+
+    func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<RackEntry>) -> Void) {
+        Task {
+            let entry = await Self.load()
+            completion(Timeline(entries: [entry], policy: .after(.now.addingTimeInterval(15 * 60))))
+        }
+    }
+
+    static func load() async -> RackEntry {
+        var failure: String?
+        do {
+            let response = try await WidgetAPI.make().send(HubAPI.toolHealth)
+            await WidgetTelemetry.record(response.tools)
+        } catch {
+            failure = "App öffnen und anmelden"
+        }
+        let rows = await WidgetTelemetry.rows(ids: ids)
+        return RackEntry(date: .now, rows: rows, error: failure)
+    }
+}
+
+struct RackWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "de.roeber.devroeber.rack", provider: RackProvider()) { entry in
+            RackWidgetView(entry: entry)
+                .containerBackground(for: .widget) { ZStack { Schaltwerk.ground; DotGrid() } }
+        }
+        .configurationDisplayName("Einschübe")
+        .description("Antwortzeit der wichtigsten Tools über 24 Stunden, vom Widget selbst gemessen.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+struct RackWidgetView: View {
+    let entry: RackEntry
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        let rows = Array(entry.rows.prefix(family == .systemMedium ? 7 : 5))
+        VStack(alignment: .leading, spacing: 5) {
+            Text("EINSCHÜBE").font(Schaltwerk.kicker(10)).tracking(1.2).foregroundStyle(Schaltwerk.gold)
+            Spacer(minLength: 0)
+            ForEach(rows) { row in
+                HStack(spacing: 6) {
+                    Text(row.part)
+                        .font(Schaltwerk.mono(9))
+                        .foregroundStyle(Schaltwerk.muted)
+                        .frame(width: 24, alignment: .leading)
+                    HeatStrip(values: family == .systemMedium ? row.heat : HeatStrip.halve(row.heat))
+                        .frame(height: 9)
+                }
+            }
+            Spacer(minLength: 0)
+            Text(footer)
+                .font(Schaltwerk.mono(9))
+                .foregroundStyle(Schaltwerk.muted)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var footer: String {
+        if let error = entry.error { return error }
+        let measured = entry.rows.map(\.measured).max() ?? 0
+        return measured >= TelemetrySeries.slotCount ? "24 h Antwortzeit" : "24 h · \(measured)/48 Felder"
+    }
+}
+
+/// Heatmap-Streifen in den Schaltwerk-Farben; leere Felder bleiben dunkel.
+struct HeatStrip: View {
+    let values: [Double?]
+
+    static let palette: [Color] = [0x0D1519, 0x0F6B6A, 0x19A59A, 0x5EEAD4, 0x9FD5A4, 0xE2B55A].map { hex in
+        Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
+
+    /// 48 halbstündige Felder → 24 Stundenfelder (jeweils der höhere Wert).
+    static func halve(_ values: [Double?]) -> [Double?] {
+        stride(from: 0, to: values.count, by: 2).map { index in
+            let pair = values[index..<min(index + 2, values.count)].compactMap { $0 }
+            return pair.max()
+        }
+    }
+
+    var body: some View {
+        Canvas { context, size in
+            guard !values.isEmpty else { return }
+            let gap: CGFloat = 1
+            let width = (size.width - gap * CGFloat(values.count - 1)) / CGFloat(values.count)
+            for (index, value) in values.enumerated() {
+                let rect = CGRect(x: CGFloat(index) * (width + gap), y: 0, width: width, height: size.height)
+                let color: Color
+                if let value {
+                    color = Self.palette[min(Self.palette.count - 1, max(1, Int((value * Double(Self.palette.count - 1)).rounded(.up))))]
+                } else {
+                    color = Schaltwerk.line.opacity(0.45)
+                }
+                context.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(color))
+            }
+        }
+    }
+}
+
+// MARK: - Jobs-Widget
+
+struct JobsEntry: TimelineEntry {
+    let date: Date
+    let summary: JobsSummary
+}
+
+struct JobsProvider: TimelineProvider {
+    func placeholder(in context: Context) -> JobsEntry {
+        JobsEntry(date: .now, summary: JobsSummary(ytdl: 2, diktat: 1, upscaler: 0))
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping @Sendable (JobsEntry) -> Void) {
+        if context.isPreview {
+            completion(placeholder(in: context))
+            return
+        }
+        Task { completion(JobsEntry(date: .now, summary: await JobsSummary.load(api: WidgetAPI.make()))) }
+    }
+
+    func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<JobsEntry>) -> Void) {
+        Task {
+            let entry = JobsEntry(date: .now, summary: await JobsSummary.load(api: WidgetAPI.make()))
+            // Laufen Aufträge, früher wieder nachsehen (iOS kann das verschieben).
+            let minutes: Double = (entry.summary.total ?? 0) > 0 ? 5 : 15
+            completion(Timeline(entries: [entry], policy: .after(.now.addingTimeInterval(minutes * 60))))
+        }
+    }
+}
+
+struct JobsWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "de.roeber.devroeber.jobs", provider: JobsProvider()) { entry in
+            JobsWidgetView(entry: entry)
+                .containerBackground(for: .widget) { ZStack { Schaltwerk.ground; DotGrid() } }
+        }
+        .configurationDisplayName("Jobs")
+        .description("Laufende Aufträge in ytdl, Diktat und Upscaler.")
+        .supportedFamilies([.systemSmall, .accessoryRectangular])
+    }
+}
+
+struct JobsWidgetView: View {
+    let entry: JobsEntry
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        if family == .accessoryRectangular {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("JOBS").font(Schaltwerk.kicker(10)).tracking(1)
+                Text(entry.summary.total.map(String.init) ?? "–").font(Schaltwerk.mono(18, bold: true))
+                Text(detail).font(Schaltwerk.mono(11)).lineLimit(1)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("JOBS").font(Schaltwerk.kicker(10)).tracking(1.2).foregroundStyle(Schaltwerk.gold)
+                Spacer(minLength: 0)
+                Text(entry.summary.total.map(String.init) ?? "–")
+                    .font(Schaltwerk.mono(44, bold: true))
+                    .foregroundStyle((entry.summary.total ?? 0) > 0 ? Schaltwerk.cyan : Schaltwerk.muted)
+                    .contentTransition(.numericText())
+                Spacer(minLength: 0)
+                Text(detail)
+                    .font(Schaltwerk.title(12))
+                    .foregroundStyle(Schaltwerk.text)
+                    .lineLimit(2)
+                Text(entry.date, style: .time)
+                    .font(Schaltwerk.mono(10))
+                    .foregroundStyle(Schaltwerk.muted)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+
+    private var detail: String {
+        guard entry.summary.total != nil else { return "keine Daten" }
+        let text = entry.summary.breakdown
+        return text.isEmpty ? "nichts läuft" : text
     }
 }
 

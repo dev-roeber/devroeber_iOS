@@ -71,6 +71,10 @@ Freigegeben am 2026-12-12 (Canvas-Version 1797115758-14f1, Übergabe in den Proj
   Gruppe beim ersten Lesen dorthin.
 - Status-Widget: `StatusSnapshot` (Core/WidgetSupport.swift) zählt Tools aus `/api/tools/health`; beendete Tools
   zählen nicht als gestört. Zeitleiste mit nächster Aktualisierung nach 15 Minuten.
+- Widget „Einschübe“: eigener 24-h-Verlauf in den UserDefaults der Erweiterung (`TelemetryStore`, ein Messpunkt
+  je Aktualisierung von Status- oder Einschübe-Widget). Ohne App Group sieht das Widget die Messwerte der App nicht.
+- Widget „Jobs“: `Core/JobsSummary.swift` fragt `/ytdl/api/jobs`, `/diktat/api/jobs` und `/upscaler/api/jobs`
+  parallel ab und zählt aktive Zustände; ein Dienst ohne Antwort zählt als „–“, nicht als 0.
 - Live-Aktivität: `YtdlActivityAttributes` (Core) und `ToolYtdl/YtdlLiveActivity.swift`. Startet bei einem aktiven
   Lauf, aktualisiert bei jedem `job_update` bzw. Neuladen, endet mit „fertig“ und verschwindet 15 Minuten später.
   Ohne Push-Server läuft die Aktualisierung nur, solange die App aktiv ist.
