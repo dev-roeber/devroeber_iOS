@@ -13,8 +13,11 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   Qualität, Playlist, Live-Fortschritt per WebSocket, fertige Dateien teilen) und **Upscaler** nativ (GPU-PC-Status
   mit Last/VRAM/Temperatur, Foto/Video aus Mediathek oder Dateien, 2×/4×, Modus, Modell, Gesichter, Format/Codec,
   Vorher/Nachher-Vorschau, Pause/Neustart/Löschen, Ergebnis sichern; Fortschritt per Abfrage alle 2 s, der Dienst
-  hat keinen WebSocket; HEIC wird vor dem Upload in JPEG umgewandelt). Tools ohne native Seite öffnen vorerst noch
-  als Web-Modul (Notfall-Fallback); Diktat, Server Monitor usw. folgen in dieser Reihenfolge.
+  hat keinen WebSocket; HEIC wird vor dem Upload in JPEG umgewandelt) und **Diktat** nativ (Live-Diktat übers
+  Mikrofon als PCM 16 kHz über WebSocket `/diktat/ws/live` mit Zwischentext und Pegel, Audiodatei hochladen,
+  Aufträge mit Pause/Fortsetzen/Abbrechen, Verlauf mit Suche, Titel/Text bearbeiten, KI-Aufräumen auf dem Server,
+  Zusammenfassung auf dem Gerät, Export .md/.txt, Vault nur für Admins, Sprecher umbenennen). Tools ohne native
+  Seite öffnen vorerst noch als Web-Modul (Notfall-Fallback); Server Monitor usw. folgen in dieser Reihenfolge.
 - Windows-VM und Firefox als Vollbild-Hülle (noVNC).
 - Design „Schaltwerk“ (dunkel, Liquid Glass auf der Steuerebene): Tabs Schaltwerk · Einschübe · Fluss · Suche,
   Profil/Einstellungen als Sheet, Zustände Laden, Offline (letzter Stand), Sitzung abgelaufen, Tailnet getrennt,
@@ -37,6 +40,7 @@ Packages/DevroeberKit/     gesamte Logik als Swift Package
   ToolFilesharing  natives Filesharing (API: /filesharing/api/send|receive/*)
   ToolYtdl      natives ytdl (API: /ytdl/api/jobs, WS /ytdl/ws)
   ToolUpscaler  nativer Upscaler (API: /upscaler/api/uploads|jobs|gpu|pc/status)
+  ToolDiktat    natives Diktat (API: /diktat/api/upload|jobs|dictations, WS /diktat/ws/live)
   ToolKit       ToolModule-Protokoll, Factory, Registry, Tool-Katalog
   DesignSystem  austauschbare Design-Tokens + Bausteine
   WebTools      generisches Web-Modul (WKWebView) + Vollbild-Variante

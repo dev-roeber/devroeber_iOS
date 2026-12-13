@@ -3,14 +3,16 @@ import AppleIntelligence
 import DesignSystem
 
 /// Diktat-Auswertung auf dem Gerät: Titel, Zusammenfassung, Aufgaben.
-struct DigestSheet: View {
+public struct DigestSheet: View {
     let text: String
+
+    public init(text: String) { self.text = text }
     @Environment(\.designTokens) private var tokens
     @Environment(\.dismiss) private var dismiss
     @State private var digest: TranscriptDigest?
     @State private var errorText: String?
 
-    var body: some View {
+    public var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: tokens.spacing.l) {

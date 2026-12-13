@@ -3,6 +3,9 @@
 <plist version="1.0">
 <dict>
 	<!-- Tailnet-Tools (n8n, Windows-VM) laufen über http://100.x.x.x – nur im WebView erlaubt. -->
+	<!-- Diktat: Live-Diktat nimmt über das Mikrofon auf (PCM 16 kHz an /diktat/ws/live). -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Für Live-Diktate: Die Aufnahme wird an deinen Diktat-Dienst auf devroeber.de gesendet und dort transkribiert.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoadsInWebContent</key>
