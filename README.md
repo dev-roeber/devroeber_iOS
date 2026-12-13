@@ -25,7 +25,10 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   dort den Cookie-Header mit derselben Sitzung selbst (gleiche Sitzungsdatenbank). Das Terminal ist in der App
   noch nicht eingebaut (braucht Step-up mit Passwort/Passkey).
 - Windows-VM und Firefox als Vollbild-Hülle (noVNC) mit Steuerung Starten/Beenden/Neu starten
-  (`POST /api/tools/control`, nur Admin, Beenden mit Rückfrage).
+  (`POST /api/tools/control`, nur Admin, Beenden mit Rückfrage). Glas-Leisten wie Design 8.9: oben links Zurück
+  und Route mit Antwortzeit, unten einklappbare Tastenleiste Strg+Alt+Entf, Tastatur, Ablage (sendet den Text der
+  iOS-Zwischenablage), Esc, Tab. Die Tasten bedienen die Schaltflächen der noVNC-Oberfläche (`noVNC_*`); fehlen
+  sie auf einer Seite, sagt die App das.
 - KI-Chat, n8n, Shadowbroker, Browser Runner und PhoneBox: native Status- und Steuerseite (Zustand, Antwortzeit,
   HTTP-Status, Signalweg, Steuerung für Admins, soweit das Dashboard sie kennt; PhoneBox hat keine). Die
   Weboberfläche öffnet nur auf Wunsch („Weboberfläche öffnen“). Beendete Tools zeigt die App grau statt grün.

@@ -16,6 +16,8 @@ struct WebToolScreen: View {
     @Environment(\.designTokens) private var tokens
     @State private var digestText: DigestText?
     @State private var control: ToolControlModel
+    @State private var showKeys = true
+    @State private var keyHint: String?
 
     init(descriptor: ToolDescriptor, context: ToolContext, immersive: Bool) {
         self.descriptor = descriptor
@@ -47,13 +49,30 @@ struct WebToolScreen: View {
                 .ignoresSafeArea()
                 .statusBarHidden()
                 .persistentSystemOverlays(.hidden)
+                .overlay(alignment: .topLeading) {
+                    // Design 8.9: Zurück und Route mit Antwortzeit oben links.
+                    HStack(spacing: tokens.spacing.s) {
+                        Button("Schließen", systemImage: "chevron.backward") { dismiss() }
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(.glass)
+                        Text(routeText)
+                            .font(tokens.typography.meta)
+                            .foregroundStyle(tokens.palette.text)
+                            .padding(.horizontal, tokens.spacing.s)
+                            .padding(.vertical, tokens.spacing.xs)
+                            .glassEffect(.regular, in: .capsule)
+                    }
+                    .padding(tokens.spacing.m)
+                }
+                .overlay(alignment: .bottom) {
+                    keyBar.padding(.bottom, tokens.spacing.m)
+                }
                 .overlay(alignment: .topTrailing) {
                     FloatingGlassControls {
                         Button("Signalweg", systemImage: "info.circle") { showInfo = true }
                         // Windows-VM/Firefox: Starten, Beenden, Neu starten über das Dashboard (nur Admin).
                         ToolControlMenu(model: control)
                         Button("Neu laden", systemImage: "arrow.clockwise") { model.reload() }
-                        Button("Schließen", systemImage: "xmark") { dismiss() }
                     }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.glass)
@@ -86,6 +105,63 @@ struct WebToolScreen: View {
                     }
                 }
         }
+    }
+
+    /// „TS0:8006 · 23 ms“: Port aus der Verdrahtung, Antwortzeit aus `/api/tools/health`.
+    private var routeText: String {
+        let port = descriptor.wiring?.port ?? descriptor.part
+        guard let latency = control.health?.latencyMs else { return port }
+        return "\(port) · \(Int(latency.rounded())) ms"
+    }
+
+    /// Glas-Tastenleiste für noVNC (Design 8.9), einklappbar.
+    @ViewBuilder
+    private var keyBar: some View {
+        GlassEffectContainer {
+            HStack(spacing: tokens.spacing.s) {
+                if showKeys {
+                    keyButton("Strg+Alt+Entf", .ctrlAltDel)
+                    keyButton("Tastatur", .keyboard)
+                    Button("Ablage") {
+                        let text = UIPasteboard.general.string ?? ""
+                        Task { await send(.pasteText(text), hint: text.isEmpty ? "Ablage ist leer" : "Ablage gesendet") }
+                    }
+                    keyButton("Esc", .escape)
+                    keyButton("Tab", .tab)
+                }
+                Button(showKeys ? "Leiste einklappen" : "Tasten", systemImage: showKeys ? "arrow.down.right.and.arrow.up.left" : "keyboard") {
+                    withAnimation(.snappy) { showKeys.toggle() }
+                }
+                .labelStyle(.iconOnly)
+            }
+            .font(tokens.typography.caption.weight(.semibold))
+            .buttonStyle(.glass)
+        }
+        .overlay(alignment: .top) {
+            if let keyHint {
+                Text(keyHint)
+                    .font(tokens.typography.meta)
+                    .padding(.horizontal, tokens.spacing.s)
+                    .padding(.vertical, tokens.spacing.xs)
+                    .glassEffect(.regular, in: .capsule)
+                    .offset(y: -36)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    private func keyButton(_ title: String, _ key: NoVNCKey) -> some View {
+        Button(title) {
+            Task { await send(key, hint: nil) }
+        }
+    }
+
+    private func send(_ key: NoVNCKey, hint: String?) async {
+        let ok = await model.noVNC(key)
+        withAnimation { keyHint = ok ? hint : "Diese Oberfläche hat keine noVNC-Leiste" }
+        guard keyHint != nil else { return }
+        try? await Task.sleep(for: .seconds(2))
+        withAnimation { keyHint = nil }
     }
 
     private var webLayer: some View {
