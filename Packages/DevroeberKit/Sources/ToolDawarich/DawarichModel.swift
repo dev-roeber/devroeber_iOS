@@ -1,13 +1,20 @@
 import Foundation
+#if canImport(SwiftUI)
 import Observation
+#endif
 
 /// Zustand der Dawarich-Seite: nur anzeigen (Spur, Statistik), kein Tracking.
 @MainActor
+#if canImport(SwiftUI)
 @Observable
+#endif
 public final class DawarichModel {
     public private(set) var hasKey: Bool
-    public private(set) var points: [DawarichAPI.Point] = []
-    public private(set) var truncated = false
+    private(set) var track = DawarichTrack()
+    public var points: [DawarichAPI.Point] { track.points }
+    private(set) var journal: [JournalDay]?
+    var selectedDay: Date?
+    private var pending: Task<Void, Never>?
     public private(set) var stats: DawarichAPI.Stats?
     public private(set) var isLoading = false
     public private(set) var loadedOnce = false
@@ -24,7 +31,7 @@ public final class DawarichModel {
         self.hasKey = store.load() != nil
     }
 
-    public var distanceKm: Double { DawarichAPI.distanceKm(points) }
+    public var distanceKm: Double { track.distanceKm }
     public var lastPoint: DawarichAPI.Point? { points.last }
 
     public func saveKey(_ key: String) async {
@@ -43,35 +50,56 @@ public final class DawarichModel {
     public func removeKey() {
         store.delete()
         hasKey = false
-        points = []
+        pending?.cancel()
+        pending = nil
+        isLoading = false
+        unauthorized = false
+        reset()
+    }
+
+    private func reset() {
+        track = DawarichTrack()
+        journal = nil
         stats = nil
         loadedOnce = false
         errorText = nil
     }
 
     public func reload() async {
+        pending?.cancel()
+        reset()
         guard let key = store.load() else {
             hasKey = false
+            isLoading = false
             return
         }
         isLoading = true
-        defer { isLoading = false; loadedOnce = true }
         let client = DawarichClient(toolURL: toolURL, apiKey: key)
-        let interval = range.interval()
-        do {
-            async let track = client.points(in: interval)
+        let interval = selectedDay.map { DawarichAPI.dayInterval($0) } ?? range.interval()
+        let task = Task {
             async let summary = client.stats()
-            let result = try await track
-            points = result.points
-            truncated = result.truncated
-            stats = try? await summary
-            errorText = nil
-            unauthorized = false
-        } catch let failure as DawarichClient.Failure {
-            unauthorized = failure == .unauthorized
-            errorText = failure.errorDescription
-        } catch {
-            errorText = error.localizedDescription
+            async let days = client.journal(in: interval)
+            do {
+                let result = try await client.track(in: interval)
+                guard !Task.isCancelled else { return }
+                track = result
+                unauthorized = false
+            } catch {
+                guard !Task.isCancelled else { return }
+                unauthorized = (error as? DawarichClient.Failure) == .unauthorized
+                errorText = error.localizedDescription
+            }
+            if !unauthorized {
+                let loadedDays = try? await days
+                let loadedStats = try? await summary
+                guard !Task.isCancelled else { return }
+                journal = loadedDays
+                stats = loadedStats
+            }
+            loadedOnce = true
+            isLoading = false
         }
+        pending = task
+        await task.value
     }
 }
