@@ -9,14 +9,14 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   **stille Neuanmeldung** nach dem 30-Minuten-Timeout (gebremst unter das Server-Limit 5/min).
 - Tool-Liste live aus `GET /api/tools` (rollengefiltert), Live-Status aus `GET /api/tools/health`.
 - Native Tool-Oberflächen (Sebastians Vorgabe 2026-12-12: keine übernommene WebUI): **Filesharing** nativ
-  (Senden mit Download-Links, Empfangslinks, Inbox, Upload in 8-MiB-Stücken) und **ytdl** nativ (Audio/Video,
+  (Tabs Senden · Empfangen · Postfach wie im Design 5.8: Download-Links, Empfangslinks, empfangene Dateien, Upload in 8-MiB-Stücken) und **ytdl** nativ (Audio/Video,
   Qualität, Playlist, Live-Fortschritt per WebSocket, fertige Dateien teilen) und **Upscaler** nativ (GPU-PC-Status
   mit Last/VRAM/Temperatur, Foto/Video aus Mediathek oder Dateien, 2×/4×, Modus, Modell, Gesichter, Format/Codec,
   Vorher/Nachher-Vorschau, Pause/Neustart/Löschen, Ergebnis sichern; Fortschritt per Abfrage alle 2 s, der Dienst
   hat keinen WebSocket; HEIC wird vor dem Upload in JPEG umgewandelt) und **Diktat** nativ (Live-Diktat übers
   Mikrofon als PCM 16 kHz über WebSocket `/diktat/ws/live` mit Zwischentext und Pegel, Audiodatei hochladen,
   Aufträge mit Pause/Fortsetzen/Abbrechen, Verlauf mit Suche, Titel/Text bearbeiten, KI-Aufräumen auf dem Server,
-  Zusammenfassung auf dem Gerät, Export .md/.txt, Vault nur für Admins, Sprecher umbenennen).
+  Zusammenfassung auf dem Gerät, Export .md/.txt, Vault nur für Admins, nach einem Live-Diktat direkt „In Obsidian ablegen“ in der Aktionsleiste, Sprecher umbenennen).
 - **Server Monitor** nativ (nur Admin, nur über Tailscale): CPU je Kern, RAM, Load, Temperatur, Netzrate,
   Verlauf seit Öffnen, Dienste, Container, Prozesse, Schnittstellen, Datenträger. Der Dienst läuft auf dem
   Tailnet-Host `devroeber.tail71a8bc.ts.net:8452`, für den iOS das Hub-Cookie nicht mitschickt; die App setzt
