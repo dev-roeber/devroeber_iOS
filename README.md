@@ -20,7 +20,8 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   Aufträge mit Pause/Fortsetzen/Abbrechen, Verlauf mit Suche, Titel/Text bearbeiten, KI-Aufräumen auf dem Server,
   Zusammenfassung auf dem Gerät, Export .md/.txt, Vault nur für Admins, nach einem Live-Diktat direkt „In Obsidian ablegen“ in der Aktionsleiste, Sprecher umbenennen).
 - **Server Monitor** nativ (nur Admin, nur über Tailscale): CPU je Kern, RAM, Load, Temperatur, Netzrate,
-  Verlauf seit Öffnen, Dienste, Container, Prozesse, Schnittstellen, Datenträger. Der Dienst läuft auf dem
+  Verlauf über 1, 6 oder 24 h für CPU, RAM und Netz (vom Dienst über `charts/*`, Quelle Netdata; ohne Netdata
+  nur der Puffer des Dienstes seit dessen Start), Dienste, Container, Prozesse, Schnittstellen, Datenträger. Der Dienst läuft auf dem
   Tailnet-Host `devroeber.example.ts.net:8452`, für den iOS das Hub-Cookie nicht mitschickt; die App setzt
   dort den Cookie-Header mit derselben Sitzung selbst (gleiche Sitzungsdatenbank). Das Terminal ist in der App
   noch nicht eingebaut (braucht Step-up mit Passwort/Passkey).

@@ -3,6 +3,8 @@ import Observation
 import Core
 
 /// Zustand des nativen Server Monitors. Übersicht alle 3 s, Listen beim Öffnen und alle 15 s.
+/// Verlauf (CPU, RAM, Netz) kommt beim Öffnen vom Server (Netdata, bis 24 h) und wird danach
+/// mit den eigenen 3-s-Messungen fortgeschrieben.
 @MainActor
 @Observable
 public final class MonitorModel {
@@ -11,15 +13,17 @@ public final class MonitorModel {
         public var id: String { rawValue }
     }
 
-    public struct Sample: Identifiable, Hashable {
-        public var time: Date
-        public var cpu: Double
-        public var memory: Double
-        public var id: Date { time }
-    }
+    public typealias Point = MonitorHistory.Point
 
     public private(set) var summary: MonitorAPI.Summary?
-    public private(set) var history: [Sample] = []
+    public private(set) var cpuHistory: [Point] = []
+    public private(set) var memoryHistory: [Point] = []
+    public private(set) var rxHistory: [Point] = []
+    public private(set) var txHistory: [Point] = []
+    /// „netdata“, „live“ (Puffer des Dienstes seit dessen Start) oder nil (nur seit Öffnen gemessen).
+    public private(set) var historySource: String?
+    public private(set) var historyLoading = false
+    public var historyRange: MonitorHistory.Range = .hour
     public private(set) var rxRate: Double?
     public private(set) var txRate: Double?
     public private(set) var services: [MonitorAPI.Service] = []
@@ -45,6 +49,7 @@ public final class MonitorModel {
     public func start() {
         guard pollTask == nil else { return }
         pollTask = Task { [weak self] in
+            await self?.loadHistory()
             while !Task.isCancelled {
                 guard let self else { return }
                 await self.refreshSummary()
@@ -59,7 +64,31 @@ public final class MonitorModel {
         pollTask = nil
     }
 
+    /// Holt CPU-, RAM- und Netzverlauf für `historyRange`. Fehler lassen den bisherigen Verlauf stehen.
+    public func loadHistory() async {
+        historyLoading = true
+        defer { historyLoading = false }
+        let range = historyRange
+        let client = client
+        async let cpu = try? client.history(.cpu, range: range)
+        async let memory = try? client.history(.memory, range: range)
+        async let network = try? client.history(.network, range: range)
+        let (cpuTable, memoryTable, networkTable) = await (cpu, memory, network)
+        guard range == historyRange else { return }
+        if let table = cpuTable {
+            cpuHistory = MonitorHistory.cpuPercent(table)
+            historySource = table.source
+        }
+        if let table = memoryTable { memoryHistory = MonitorHistory.memoryPercent(table) }
+        if let table = networkTable {
+            let net = MonitorHistory.network(table)
+            rxHistory = net.rx
+            txHistory = net.tx
+        }
+    }
+
     public func refreshAll() async {
+        await loadHistory()
         await refreshSummary()
         await refreshSection()
     }
@@ -72,14 +101,26 @@ public final class MonitorModel {
             if let last = lastNet {
                 let dt = now.timeIntervalSince(last.time)
                 if dt > 0 {
-                    rxRate = max(0, (net.rxBytes - last.rx) / dt)
-                    txRate = max(0, (net.txBytes - last.tx) / dt)
+                    let rx = max(0, (net.rxBytes - last.rx) / dt)
+                    let tx = max(0, (net.txBytes - last.tx) / dt)
+                    rxRate = rx
+                    txRate = tx
+                    rxHistory = Self.appending(Point(time: now, value: rx), to: rxHistory, range: historyRange)
+                    txHistory = Self.appending(Point(time: now, value: tx), to: txHistory, range: historyRange)
                 }
             }
             lastNet = (now, net.rxBytes, net.txBytes)
         }
-        history.append(Sample(time: now, cpu: value.cpu.percent, memory: value.memory.percent))
-        if history.count > 200 { history.removeFirst(history.count - 200) }
+        cpuHistory = Self.appending(Point(time: now, value: value.cpu.percent), to: cpuHistory, range: historyRange)
+        memoryHistory = Self.appending(Point(time: now, value: value.memory.percent), to: memoryHistory, range: historyRange)
+    }
+
+    /// Hängt einen eigenen Messwert an und wirft Punkte außerhalb des Zeitraums weg.
+    nonisolated static func appending(_ point: Point, to series: [Point], range: MonitorHistory.Range) -> [Point] {
+        let cutoff = point.time.addingTimeInterval(-Double(range.seconds))
+        var result = series.filter { $0.time >= cutoff && $0.time < point.time }
+        result.append(point)
+        return result
     }
 
     public func refreshSection() async {
