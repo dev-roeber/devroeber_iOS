@@ -33,7 +33,7 @@ struct FilesharingView: View {
     }
 
     var body: some View {
-        ToolPage(descriptor: descriptor, context: context, taglines: ["Senden 10 GiB/Datei", "Empfangen 2 GiB"] + (model.loadedOnce ? [summary] : []),
+        ToolPage(descriptor: descriptor, context: context, taglines: ["Senden 10 GiB/Datei", "Empfangen 2 GiB"] + (model.loadedOnce ? [summary] : []) + quotaTagline,
                  telemetryNote: "\(model.uploads.count) Uploads") {
                 Picker("Ansicht", selection: $mode) {
                     ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
@@ -74,6 +74,11 @@ struct FilesharingView: View {
                 Task { await pending.action() }
             }
         }
+    }
+
+    private var quotaTagline: [String] {
+        guard let quota = model.quota else { return [] }
+        return ["\(Int((quota.fraction * 100).rounded())) % belegt"]
     }
 
     private var summary: String {
@@ -125,6 +130,9 @@ struct FilesharingView: View {
 
     @ViewBuilder
     private var sendSection: some View {
+        if let quota = model.quota {
+            quotaCard(quota)
+        }
         if !model.uploads.isEmpty {
             Kicker("Uploads")
             ForEach(model.uploads) { upload in UploadCard(upload: upload, share: { shareItem = ShareItem(text: $0) },
@@ -206,6 +214,29 @@ struct FilesharingView: View {
 
     private var divider: some View {
         Rectangle().fill(tokens.palette.surfaceLine.opacity(0.6)).frame(height: 0.5)
+    }
+
+    /// Belegung laut `GET /filesharing/api/quota` (Design 5.6).
+    private func quotaCard(_ quota: FilesharingAPI.Quota) -> some View {
+        SurfaceCard(padding: tokens.spacing.m) {
+            VStack(alignment: .leading, spacing: tokens.spacing.xs) {
+                HStack {
+                    Kicker("Speicher")
+                    Spacer()
+                    Text("\(Format.bytes(quota.usedBytes + quota.reservedBytes)) von \(Format.bytes(quota.limitBytes))")
+                        .font(tokens.typography.meta)
+                        .foregroundStyle(tokens.palette.text)
+                        .monospacedDigit()
+                }
+                ProgressView(value: quota.fraction)
+                    .tint(quota.fraction > 0.9 ? tokens.palette.coral : tokens.palette.cyan)
+                Text("frei auf dem Datenträger \(Format.bytes(quota.diskFreeBytes)) · max. \(Format.bytes(quota.maxFileBytes))/Datei"
+                     + (quota.reservedBytes > 0 ? " · \(Format.bytes(quota.reservedBytes)) für laufende Uploads reserviert" : ""))
+                    .font(tokens.typography.meta)
+                    .foregroundStyle(tokens.palette.textMuted)
+            }
+            .accessibilityElement(children: .combine)
+        }
     }
 
     private func emptyCard(_ text: String) -> some View {

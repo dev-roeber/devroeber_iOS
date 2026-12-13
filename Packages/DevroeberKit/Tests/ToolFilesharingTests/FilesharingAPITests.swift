@@ -12,6 +12,17 @@ import Testing
         #expect(FilesharingAPI.chunkCount(size: Int64(chunk) + 1, chunkSize: chunk) == 2)
     }
 
+    @Test func quotaDecodesServerFields() throws {
+        // Feldnamen wie filesharing/server.py `_quota_snapshot` (2026-12-13).
+        let json = #"{"ok":true,"used_bytes":158888379,"reserved_bytes":0,"limit_bytes":53687091200,"max_file_bytes":10737418240,"disk_free_bytes":181686898688}"#
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let quota = try decoder.decode(FilesharingAPI.Quota.self, from: Data(json.utf8))
+        #expect(quota.limitBytes == 53_687_091_200)
+        #expect(quota.fraction > 0.002 && quota.fraction < 0.004)
+        #expect(FilesharingAPI.quota().path == "/filesharing/api/quota")
+    }
+
     @Test func lastChunkIsRemainder() {
         let size = Int64(chunk) * 2 + 5
         #expect(FilesharingAPI.chunkRange(index: 2, size: size, chunkSize: chunk).count == 5)

@@ -42,7 +42,11 @@ Freigegeben am 2026-12-12 (Canvas-Version 1797115758-14f1, Übergabe in den Proj
 - `ToolKit/ToolWiring.swift`: Bauteil, Gruppe, Port und Signalweg je Tool (aus Caddyfile, Stand 2026-12-12).
   Ändert sich die Verdrahtung auf dem Server, muss diese Tabelle nachgezogen werden.
 - Glas nur auf Steuerebene (Tab-Bar, Toolbars, Buttons, Sheets); Inhaltskarten sind feste Flächen `#0B1220`.
-- Daten, die der Server nicht liefert (z. B. Durchsatz), zeigt die App als „keine Daten“. Den 24-h-Verlauf je Tool
+- Daten, die der Server nicht liefert, zeigt die App als „keine Daten“. Durchsatz: seit 2026-12-13 liefert
+  `/api/tools/health` optional `traffic` = Anmeldeprüfungen (forward_auth) der letzten 5 Minuten (ok / Login /
+  abgewiesen, je App). Das ist kein Gesamt-Durchsatz aller Caddy-Anfragen: Tools ohne forward_auth fehlen, Caddy-
+  Metriken sind ohne root nicht abrufbar. Fehlt das Feld (älterer Server), steht „keine Daten“. Filesharing liefert
+  `GET /filesharing/api/quota` (belegt, reserviert, Limit, max. Dateigröße, frei auf dem Datenträger). Den 24-h-Verlauf je Tool
   misst die App selbst (`Core/Telemetry.swift`: Antwortzeit und Ausfälle aus `/api/tools/health` je 30-min-Feld,
   in den UserDefaults); Felder ohne Messung bleiben leer.
 - `ToolChrome/ToolPage.swift`: gemeinsamer Rahmen jeder Tool-Seite (Design Abschnitt 5). Kopfzeile aus

@@ -6,7 +6,7 @@ import ToolChrome
 import WebTools
 
 /// Tab 2.3 „Fluss“: der Weg vom iPhone über Caddy und Anmeldung zu den Diensten.
-/// Durchsatz (req/s) liefert der Server noch nicht („keine Daten“); das Lastbild misst die App selbst.
+/// Durchsatz = Anmeldeprüfungen (forward_auth) laut `/api/tools/health` → `traffic`; das Lastbild misst die App selbst.
 /// Im Querformat läuft die Pipeline waagerecht (Design 8.3).
 struct FlussView: View {
     @Environment(AppModel.self) private var model
@@ -26,14 +26,24 @@ struct FlussView: View {
             Stage(part: "iPhone", title: "Gerät", detail: model.isOffline ? "offline" : "verbunden", zone: .device),
             Stage(part: "J1", title: "caddy-pub :443", detail: "\(count(.public)) öffentliche Tools", zone: .public),
             Stage(part: "TS0", title: "Tailnet devroeber", detail: "\(count(.tailnet)) Tailnet-Tools", zone: .tailnet),
-            Stage(part: "U3", title: "forward_auth :8098", detail: "\(authCount) Tools hinter Anmeldung", zone: .internal, auth: true),
+            Stage(part: "U3", title: "forward_auth :8098", detail: authDetail, zone: .internal, auth: true),
             Stage(part: "Dienste", title: "\(model.tools.count) Einschübe", detail: "\(model.count(.online)) laufen", zone: .internal),
         ]
     }
 
+    private var throughputLine: String {
+        guard let traffic = model.traffic else { return "Durchsatz: keine Daten" }
+        return "Anmeldeprüfungen: \(traffic.rateLabel)"
+    }
+
+    private var authDetail: String {
+        guard let traffic = model.traffic else { return "\(authCount) Tools hinter Anmeldung" }
+        return "\(authCount) Tools · \(traffic.allowed) ok · \(traffic.redirected) Login · \(traffic.denied) abgewiesen"
+    }
+
     var body: some View {
         SchaltwerkPage(title: "Fluss") {
-            PageHeader(kicker: "Fluss · Pipeline", title: "Signalfluss", subtitle: "Durchsatz: keine Daten")
+            PageHeader(kicker: "Fluss · Pipeline", title: "Signalfluss", subtitle: throughputLine)
             SurfaceCard {
                 if verticalSizeClass == .compact {
                     // Querformat 8.3: Pipeline waagerecht.

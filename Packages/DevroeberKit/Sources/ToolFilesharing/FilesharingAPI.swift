@@ -85,6 +85,31 @@ public enum FilesharingAPI {
 
     struct OK: Decodable, Sendable { var ok: Bool? }
 
+    /// `GET /api/quota` (seit 2026-12-13): Belegung des Dienstes und freier Platz auf dem Datenträger.
+    public struct Quota: Decodable, Sendable, Equatable {
+        public var usedBytes: Int64
+        public var reservedBytes: Int64
+        public var limitBytes: Int64
+        public var maxFileBytes: Int64
+        public var diskFreeBytes: Int64
+
+        public init(usedBytes: Int64, reservedBytes: Int64, limitBytes: Int64, maxFileBytes: Int64, diskFreeBytes: Int64) {
+            self.usedBytes = usedBytes
+            self.reservedBytes = reservedBytes
+            self.limitBytes = limitBytes
+            self.maxFileBytes = maxFileBytes
+            self.diskFreeBytes = diskFreeBytes
+        }
+
+        /// Anteil belegt + reserviert am Limit, 0…1.
+        public var fraction: Double {
+            guard limitBytes > 0 else { return 0 }
+            return min(max(Double(usedBytes + reservedBytes) / Double(limitBytes), 0), 1)
+        }
+    }
+
+    static func quota() -> Endpoint<Quota> { Endpoint(.get, "\(base)/quota") }
+
     static func sendLinks() -> Endpoint<SendLinksResponse> { Endpoint(.get, "\(base)/send/links") }
     static func deleteSendLink(_ id: Int) -> Endpoint<OK> { Endpoint(.delete, "\(base)/send/links/\(id)") }
     static func receiveLinks() -> Endpoint<ReceiveLinksResponse> { Endpoint(.get, "\(base)/receive/links") }

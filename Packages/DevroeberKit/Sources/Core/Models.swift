@@ -98,6 +98,40 @@ public struct ToolHealthResponse: Decodable, Sendable {
     public var ok: Bool?
     public var tools: [ToolHealth]
     public var timestamp: Double?
+    /// Seit 2026-12-13: Anmeldeprüfungen (forward_auth) der letzten Minuten; fehlt bei älterem Server.
+    public var traffic: ForwardAuthTraffic?
+}
+
+/// Durchsatz laut Dashboard: zählt jede forward_auth-Prüfung, die Caddy vor einem
+/// Dienst stellt (Diktat, Upscaler, ytdl, Filesharing, Receiver, KI-Chat, …).
+/// Kein Gesamt-Durchsatz aller Caddy-Anfragen: Tools ohne forward_auth fehlen.
+public struct ForwardAuthTraffic: Decodable, Sendable, Equatable {
+    public var source: String?
+    public var windowSeconds: Int
+    public var requests: Int
+    public var allowed: Int
+    public var redirected: Int
+    public var denied: Int
+    public var perMinute: Double
+    public var apps: [String: Int]?
+
+    public init(windowSeconds: Int, requests: Int, allowed: Int, redirected: Int, denied: Int,
+                perMinute: Double, apps: [String: Int]? = nil) {
+        self.source = "forward_auth"
+        self.windowSeconds = windowSeconds
+        self.requests = requests
+        self.allowed = allowed
+        self.redirected = redirected
+        self.denied = denied
+        self.perMinute = perMinute
+        self.apps = apps
+    }
+
+    /// z. B. „12,4/min · 5 min“.
+    public var rateLabel: String {
+        let rate = perMinute.formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "de_DE")))
+        return "\(rate)/min · \(max(windowSeconds / 60, 1)) min"
+    }
 }
 
 public struct OKResponse: Decodable, Sendable {

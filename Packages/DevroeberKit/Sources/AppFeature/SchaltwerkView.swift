@@ -201,6 +201,8 @@ struct StatusSummaryCard: View {
 
     private var stand: String {
         guard let date = model.lastHealthUpdate else { return "Status: keine Daten" }
-        return "Stand \(date.formatted(date: .omitted, time: .standard)) · /api/tools/health"
+        let base = "Stand \(date.formatted(date: .omitted, time: .standard)) · /api/tools/health"
+        guard let traffic = model.traffic else { return base }
+        return base + " · Anmeldeprüfungen \(traffic.rateLabel)"
     }
 }

@@ -13,6 +13,25 @@ import Testing
         #expect(response.tools[0].httpStatus == 200)
     }
 
+    @Test func trafficFromServer() throws {
+        // Echte Feldnamen aus dashboard/server.py `_traffic_snapshot` (2026-12-13).
+        let json = #"{"tools":[],"traffic":{"source":"forward_auth","window_seconds":300,"requests":62,"allowed":50,"redirected":10,"denied":2,"per_minute":12.4,"apps":{"ytdl-sub":40}}}"#
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let traffic = try #require(try decoder.decode(ToolHealthResponse.self, from: Data(json.utf8)).traffic)
+        #expect(traffic.requests == 62)
+        #expect(traffic.denied == 2)
+        #expect(traffic.apps?["ytdl-sub"] == 40)
+        #expect(traffic.rateLabel == "12,4/min · 5 min")
+    }
+
+    @Test func trafficMissingOnOlderServer() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let response = try decoder.decode(ToolHealthResponse.self, from: Data(#"{"tools":[]}"#.utf8))
+        #expect(response.traffic == nil)
+    }
+
     @Test func stoppedToolIsNotOnline() throws {
         let json = #"{"tools":[{"name":"n8n","ok":true,"state":"stopped","controllable":true}]}"#
         let decoder = JSONDecoder()
