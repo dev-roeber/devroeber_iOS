@@ -56,6 +56,13 @@ public struct ToolPage<Content: View, Actions: View>: View {
                         SignalPathView(hops: path, active: resolvedStatus.level == .online)
                     }
                 }
+                if control.loadedOnce && descriptor.adminOnly && !control.isAdmin {
+                    AdminOnlyCard(descriptor: descriptor)
+                } else if let health = control.health, health.level == .offline, !health.isStopped {
+                    ServiceDownCard(descriptor: descriptor, health: health) {
+                        Task { await control.refresh() }
+                    }
+                }
                 content
                 TelemetryCard(series: context.telemetry.series(for: descriptor.healthName), note: telemetryNote)
             }
@@ -90,6 +97,18 @@ public struct ToolPage<Content: View, Actions: View>: View {
             ToolActionBar { actions }
         }
         .task { await control.refresh() }
+        .task(id: isDown) {
+            // Zustand 1.5: bei gestörtem Dienst alle 15 s neu prüfen.
+            while isDown, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                await control.refresh()
+            }
+        }
+    }
+
+    private var isDown: Bool {
+        guard let health = control.health else { return false }
+        return health.level == .offline && !health.isStopped
     }
 
     private var resolvedStatus: ToolPageStatus {
@@ -264,6 +283,53 @@ public struct ToolActionButton: View {
             .buttonStyle(.glass)
             .tint(tokens.palette.coral)
             .accessibilityLabel(title)
+        }
+    }
+}
+
+/// Zustand 1.5 „Dienst gestört“: Das Dashboard meldet den Dienst als nicht erreichbar.
+struct ServiceDownCard: View {
+    let descriptor: ToolDescriptor
+    let health: ToolHealth
+    let retry: () -> Void
+    @Environment(\.designTokens) private var tokens
+
+    var body: some View {
+        SurfaceCard {
+            VStack(alignment: .leading, spacing: tokens.spacing.s) {
+                Kicker(health.httpStatus.map { "\($0) · gestört" } ?? "gestört", color: tokens.palette.coral)
+                Text("Dienst antwortet nicht")
+                    .font(tokens.typography.cardTitle)
+                    .foregroundStyle(tokens.palette.text)
+                Text("Das Dashboard erreicht \(descriptor.title) auf \(descriptor.wiring?.port ?? "seinem Port") nicht. Was du in der App vorbereitet hast, bleibt erhalten. Die App prüft alle 15 s neu.")
+                    .font(tokens.typography.caption)
+                    .foregroundStyle(tokens.palette.textSecondary)
+                if let detail = health.detail, !detail.isEmpty {
+                    Text(detail).font(tokens.typography.meta).foregroundStyle(tokens.palette.textMuted)
+                }
+                Button("Erneut versuchen", systemImage: "arrow.clockwise", action: retry)
+                    .buttonStyle(.glass)
+            }
+        }
+    }
+}
+
+/// Zustand 1.6 „Kein Zugriff (nur Admin)“.
+struct AdminOnlyCard: View {
+    let descriptor: ToolDescriptor
+    @Environment(\.designTokens) private var tokens
+
+    var body: some View {
+        SurfaceCard {
+            VStack(alignment: .leading, spacing: tokens.spacing.s) {
+                Kicker("403 · nur Admin", color: tokens.palette.coral)
+                Text("Nur für Admins")
+                    .font(tokens.typography.cardTitle)
+                    .foregroundStyle(tokens.palette.text)
+                Text("\(descriptor.title) prüft die Admin-Rolle. Dein Konto ist angemeldet, hat sie aber nicht. Admin-Rechte vergibt ein Admin über das Dashboard.")
+                    .font(tokens.typography.caption)
+                    .foregroundStyle(tokens.palette.textSecondary)
+            }
         }
     }
 }
