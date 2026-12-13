@@ -1,10 +1,14 @@
 name: CI
 
 # Build + Tests. Die Auslieferung nach TestFlight macht testflight.yml.
-# Hinweis Kosten: macOS-Minuten zählen in privaten Repos 10-fach; daher nur bei PRs und manuell.
+# Läuft bei PRs und manuell. Öffentliches Repo: Standard-Runner kostenlos.
 on:
   pull_request:
   workflow_dispatch:
+
+# Öffentliches Repo: GITHUB_TOKEN nur lesend.
+permissions:
+  contents: read
 
 jobs:
   logic-tests-linux:
