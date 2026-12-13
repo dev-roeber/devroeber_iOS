@@ -30,7 +30,8 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   HTTP-Status, Signalweg, Steuerung für Admins, soweit das Dashboard sie kennt; PhoneBox hat keine). Die
   Weboberfläche öffnet nur auf Wunsch („Weboberfläche öffnen“). Beendete Tools zeigt die App grau statt grün.
   Dawarich öffnet vorerst noch als Web-Modul (eigene Anmeldung, natives Modul mit API-Key folgt).
-- Design „Schaltwerk“ (dunkel, Liquid Glass auf der Steuerebene): Tabs Schaltwerk · Einschübe · Fluss · Suche,
+- Design „Schaltwerk“ (dunkel, Liquid Glass auf der Steuerebene): Tabs Schaltwerk · Einschübe · Fluss · Suche
+  (Suche wie 2.4 mit Bereichen Netze, Tools, Ereignisse, Aktionen; Netze = Abschnitte der Signalwege),
   Profil/Einstellungen als Sheet, Zustände Laden, Offline (letzter Stand), Sitzung abgelaufen, Tailnet getrennt,
   403 und 502 in Web-Modulen.
 - Einheitlicher Rahmen aller nativen Tool-Seiten und Status-Seiten nach Design Abschnitt 5 (Modul `ToolChrome`):
