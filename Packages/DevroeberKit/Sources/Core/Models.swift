@@ -60,9 +60,11 @@ public struct ToolHealth: Codable, Sendable, Hashable {
     public var httpStatus: Int?
     public var latencyMs: Double?
     public var detail: String?
+    /// `true`, wenn das Dashboard Starten/Beenden/Neu starten für dieses Tool kennt (`TOOL_CONTROL`).
+    public var controllable: Bool?
 
     public init(name: String, label: String? = nil, ok: Bool? = nil, state: String? = nil,
-                httpStatus: Int? = nil, latencyMs: Double? = nil, detail: String? = nil) {
+                httpStatus: Int? = nil, latencyMs: Double? = nil, detail: String? = nil, controllable: Bool? = nil) {
         self.name = name
         self.label = label
         self.ok = ok
@@ -70,9 +72,15 @@ public struct ToolHealth: Codable, Sendable, Hashable {
         self.httpStatus = httpStatus
         self.latencyMs = latencyMs
         self.detail = detail
+        self.controllable = controllable
     }
 
+    /// Vom Dashboard gemeldet: bewusst beendet (kein Fehler).
+    public var isStopped: Bool { state == "stopped" }
+
     public var level: Level {
+        // Bewusst beendete Tools meldet das Dashboard mit ok=true; sie sind weder online noch gestört.
+        if isStopped { return .unknown }
         if let state, let level = Level(rawValue: state) { return level }
         switch ok {
         case true?: return .online
@@ -103,4 +111,35 @@ struct LoginRequestBody: Encodable, Sendable {
 
 struct ErrorBody: Decodable {
     var detail: String?
+}
+
+/// Steueraktion für `/api/tools/control`.
+public enum ToolAction: String, Sendable, CaseIterable {
+    case start, stop, restart
+
+    public var label: String {
+        switch self {
+        case .start: "Starten"
+        case .stop: "Beenden"
+        case .restart: "Neu starten"
+        }
+    }
+
+    public var symbol: String {
+        switch self {
+        case .start: "play.fill"
+        case .stop: "stop.fill"
+        case .restart: "arrow.clockwise"
+        }
+    }
+}
+
+struct ToolControlBody: Encodable, Sendable {
+    var tool: String
+    var action: String
+}
+
+public struct ToolControlResponse: Decodable, Sendable {
+    public var ok: Bool?
+    public var state: String?
 }

@@ -20,8 +20,9 @@ public enum ToolModules {
             YtdlToolFactory(),
             UpscalerToolFactory(),
             DiktatToolFactory(),
-            // Geplant: Dawarich, Server Monitor … (Reihenfolge laut Sebastian)
+            // Geplant: Dawarich (API-Key)
             ImmersiveWebToolFactory(toolIDs: ["windows-vm", "firefox"]),
+            StatusToolFactory(toolIDs: ["ki-chat", "n8n", "shadowbroker", "browser-runner", "phonebox"]),
         ],
         fallback: WebToolFactory()
     )

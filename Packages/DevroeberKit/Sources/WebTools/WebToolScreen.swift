@@ -14,16 +14,19 @@ struct WebToolScreen: View {
     @State private var showInfo = false
     @Environment(\.designTokens) private var tokens
     @State private var digestText: DigestText?
+    @State private var control: ToolControlModel
 
     init(descriptor: ToolDescriptor, context: ToolContext, immersive: Bool) {
         self.descriptor = descriptor
         self.immersive = immersive
         _model = State(initialValue: WebToolModel(descriptor: descriptor, context: context))
+        _control = State(initialValue: ToolControlModel(api: context.api, descriptor: descriptor))
     }
 
     var body: some View {
         content
             .task { await model.start() }
+            .task { await control.refresh() }
             .sheet(item: $model.downloadedFile) { file in
                 ActivityView(items: [file.url])
                     .presentationDetents([.medium, .large])
@@ -46,6 +49,8 @@ struct WebToolScreen: View {
                 .overlay(alignment: .topTrailing) {
                     FloatingGlassControls {
                         Button("Signalweg", systemImage: "info.circle") { showInfo = true }
+                        // Windows-VM/Firefox: Starten, Beenden, Neu starten über das Dashboard (nur Admin).
+                        ToolControlMenu(model: control)
                         Button("Neu laden", systemImage: "arrow.clockwise") { model.reload() }
                         Button("Schließen", systemImage: "xmark") { dismiss() }
                     }

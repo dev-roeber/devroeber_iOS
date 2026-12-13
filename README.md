@@ -16,9 +16,12 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   hat keinen WebSocket; HEIC wird vor dem Upload in JPEG umgewandelt) und **Diktat** nativ (Live-Diktat übers
   Mikrofon als PCM 16 kHz über WebSocket `/diktat/ws/live` mit Zwischentext und Pegel, Audiodatei hochladen,
   Aufträge mit Pause/Fortsetzen/Abbrechen, Verlauf mit Suche, Titel/Text bearbeiten, KI-Aufräumen auf dem Server,
-  Zusammenfassung auf dem Gerät, Export .md/.txt, Vault nur für Admins, Sprecher umbenennen). Tools ohne native
-  Seite öffnen vorerst noch als Web-Modul (Notfall-Fallback); Server Monitor usw. folgen in dieser Reihenfolge.
-- Windows-VM und Firefox als Vollbild-Hülle (noVNC).
+  Zusammenfassung auf dem Gerät, Export .md/.txt, Vault nur für Admins, Sprecher umbenennen).
+- Windows-VM und Firefox als Vollbild-Hülle (noVNC) mit Steuerung Starten/Beenden/Neu starten
+  (`POST /api/tools/control`, nur Admin, Beenden mit Rückfrage).
+- KI-Chat, n8n, Shadowbroker, Browser Runner und PhoneBox: native Status- und Steuerseite (Zustand, Antwortzeit,
+  HTTP-Status, Signalweg, Steuerung für Admins, soweit das Dashboard sie kennt; PhoneBox hat keine). Die
+  Weboberfläche öffnet nur auf Wunsch („Weboberfläche öffnen“). Beendete Tools zeigt die App grau statt grün.
 - Design „Schaltwerk“ (dunkel, Liquid Glass auf der Steuerebene): Tabs Schaltwerk · Einschübe · Fluss · Suche,
   Profil/Einstellungen als Sheet, Zustände Laden, Offline (letzter Stand), Sitzung abgelaufen, Tailnet getrennt,
   403 und 502 in Web-Modulen.
