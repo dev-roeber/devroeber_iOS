@@ -18,8 +18,11 @@ Stand: 2026-12-12. Gearbeitet wird ohne Mac: GitHub → GitHub Actions → TestF
 
 Läuft bei jedem Push auf `main` (außer reine Doku-Änderungen) und manuell über „Run workflow“:
 
-1. macOS-Runner (`macos-26`) archiviert die App (Release).
-2. Signierung automatisch über einen App-Store-Connect-API-Key; die Zertifikate verwaltet Apple.
+1. macOS-Runner (`macos-26`) archiviert die App (Release), dabei nur ad hoc signiert (`CODE_SIGN_IDENTITY=-`).
+   Grund: Automatisches Signieren beim Archivieren legte auf jedem frischen Runner ein neues
+   „Apple Development“-Zertifikat an; am 2026-12-13 war Apples Höchstzahl erreicht (Läufe 13/14 gescheitert).
+2. Die echte Signatur (Apple Distribution) setzt der Export über einen App-Store-Connect-API-Key;
+   die Zertifikate verwaltet Apple (cloud-verwaltet). Erster Lauf so: Lauf 15, Build 0.1.0 (115).
 3. Export mit `Config/ExportOptions.plist` (`app-store-connect`, `destination: upload`) lädt direkt nach TestFlight.
 4. Logs liegen als Artefakt `testflight-logs` am Lauf.
 
