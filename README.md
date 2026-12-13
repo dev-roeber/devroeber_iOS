@@ -42,7 +42,12 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   führt keinen Verlauf, leere Felder heißen „keine Daten“.
 - Profil im Design (6.1: Verbindung mit Tailnet-Zustand, Darstellung nach iOS-Bedienungshilfen, Mitteilungen
   ab v0.3, lokale Messwerte löschen), Ereignisse (von der App beobachtete Zustandswechsel mit Filter Alle/Warnungen, der Server führt kein Protokoll),
-  Querformat mit 58 pt Rand. Widgets und Live-Aktivität folgen.
+  Querformat mit 58 pt Rand.
+- Widget-Erweiterung (Design 7): Status-Widget (klein, mittel, Sperrbildschirm rechteckig und einzeilig) mit
+  „Alles im Fluss“ bzw. Zahl gestörter Tools aus `/api/tools/health`, Aktualisierung etwa alle 15 Minuten (iOS
+  entscheidet den genauen Zeitpunkt). Live-Aktivität für laufende ytdl-Aufträge (Sperrbildschirm, Dynamic Island);
+  die App aktualisiert sie nur, solange sie geöffnet ist und Fortschritt empfängt (kein Push). Das Widget liest die
+  Anmeldung aus einer geteilten Schlüsselbund-Gruppe; vorhandene Anmeldedaten übernimmt die App beim ersten Start.
 - Diktat-Zusammenfassung auf dem Gerät (Apple Intelligence, nur auf Geräten mit Apple Intelligence) und
   Siri/Kurzbefehle „Serverstatus“ und „Link mit ytdl laden“ (startet den Download direkt, auch aus dem Teilen-Menü).
 - Keine Serveränderungen nötig.
@@ -51,8 +56,10 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 
 ```
 App/                       @main + Assets (Xcode-Ordner wird automatisch synchronisiert)
+Widgets/                   Widget-Erweiterung (Target DevroeberWidgets, de.roeber.devroeber.widgets): Status-Widget, ytdl-Live-Aktivität
 Config/                    Shared.xcconfig (Version, Deployment-Target), Info.plist-Ergänzungen, ExportOptions.plist,
-                           Devroeber.entitlements (WeatherKit, CloudKit)
+                           Devroeber.entitlements (WeatherKit, CloudKit, geteilte Schlüsselbund-Gruppe),
+                           Widgets-Info.plist, Widgets.entitlements
                            (Team XAGR3K7XDJ und Bundle-ID de.roeber.devroeber stehen direkt im Xcode-Target)
 Packages/DevroeberKit/     gesamte Logik als Swift Package
   Core          API-Client, Login, Keychain, Modelle (UI-frei, unter Linux testbar)

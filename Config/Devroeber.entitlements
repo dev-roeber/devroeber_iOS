@@ -15,6 +15,11 @@
 	<array>
 		<string>iCloud.de.roeber.devroeber</string>
 	</array>
+	<!-- Gemeinsame Schlüsselbund-Gruppe mit der Widget-Erweiterung (Zugangsdaten für das Status-Widget). -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)de.roeber.devroeber.shared</string>
+	</array>
 	<!-- Apple Karten (MapKit in SwiftUI) braucht kein Entitlement. -->
 </dict>
 </plist>

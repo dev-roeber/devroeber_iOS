@@ -7,7 +7,7 @@ Stand: 2026-12-12. Gearbeitet wird ohne Mac: GitHub → GitHub Actions → TestF
 | | |
 |---|---|
 | Team | Sebastian Roeber, `XAGR3K7XDJ` |
-| Bundle-ID | `de.roeber.devroeber` (direkt im Xcode-Target gesetzt, nicht im xcconfig) |
+| Bundle-ID | `de.roeber.devroeber` (direkt im Xcode-Target gesetzt, nicht im xcconfig); Widget-Erweiterung `de.roeber.devroeber.widgets` |
 | App ID (developer.apple.com) | registriert 2026-12-12; Capabilities: Associated Domains (für Passkeys ab v0.2) und In-App Purchase (setzt Apple automatisch). seit 2026-12-12 zusätzlich iCloud (CloudKit, Container `iCloud.de.roeber.devroeber`) und WeatherKit (Capabilities + App Services), siehe „Apple-Dienste“ unten |
 | Entitlements | `Config/Devroeber.entitlements` (WeatherKit, CloudKit-Container `iCloud.de.roeber.devroeber`) |
 | App Store Connect | App „devroeber“, Apple-ID `6846542256`, SKU `devroeber-ios`, Plattform iOS, Sprache Deutsch |
@@ -68,6 +68,7 @@ Die App ist vorbereitet: `Config/Devroeber.entitlements` und Modul
 | WeatherKit | Entitlement `com.apple.developer.weatherkit` | App ID `de.roeber.devroeber`: WeatherKit unter **Capabilities** und unter **App Services** | erledigt 2026-12-12 |
 | CloudKit | `icloud-services: CloudKit`, Container `iCloud.de.roeber.devroeber` | iCloud-Container `iCloud.de.roeber.devroeber` anlegen; App ID: iCloud (CloudKit) an und Container zuweisen | erledigt 2026-12-12 |
 | Apple Karten | nichts (MapKit in SwiftUI braucht kein Entitlement) | nichts | – |
+| Widget-Erweiterung | Target `DevroeberWidgets`, `keychain-access-groups` (geteilte Gruppe, auch in der App) | App ID `de.roeber.devroeber.widgets`; Schlüsselbund-Gruppen brauchen keine Capability. Ob die Cloud-Signierung die App ID selbst anlegt, ist noch nicht geprüft; sonst im Portal unter Identifiers anlegen | offen, zeigt der erste TestFlight-Lauf nach dem Merge |
 
 **Reihenfolge (gilt für jede neue Capability):** Erst Portal einrichten, dann nach `main` mergen. Fehlen die Capabilities an der App ID,
 scheitert der TestFlight-Lauf an der Signierung, weil das Profil die Entitlements nicht abdeckt. Die

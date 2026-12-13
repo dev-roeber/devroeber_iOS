@@ -59,7 +59,8 @@ public final class AppModel {
         SchaltwerkFonts.register()
         let environment = ServerEnvironment.production
         let api = APIClient(environment: environment,
-                            credentials: KeychainCredentialStore(environment: environment))
+                            credentials: KeychainCredentialStore(environment: environment,
+                                                                                accessGroup: KeychainCredentialStore.sharedAccessGroup))
         return AppModel(api: api)
     }
 
