@@ -483,8 +483,16 @@ struct RackWidgetView: View {
 struct HeatStrip: View {
     let values: [Double?]
 
-    static let palette: [Color] = [0x0D1519, 0x0F6B6A, 0x19A59A, 0x5EEAD4, 0x9FD5A4, 0xE2B55A].map { hex in
-        Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    static let palette: [Color] = {
+        let hexes: [Int] = [0x0D1519, 0x0F6B6A, 0x19A59A, 0x5EEAD4, 0x9FD5A4, 0xE2B55A]
+        return hexes.map(color(hex:))
+    }()
+
+    private static func color(hex: Int) -> Color {
+        let red = Double((hex >> 16) & 0xFF) / 255
+        let green = Double((hex >> 8) & 0xFF) / 255
+        let blue = Double(hex & 0xFF) / 255
+        return Color(red: red, green: green, blue: blue)
     }
 
     /// 48 halbstündige Felder → 24 Stundenfelder (jeweils der höhere Wert).
@@ -504,7 +512,9 @@ struct HeatStrip: View {
                 let rect = CGRect(x: CGFloat(index) * (width + gap), y: 0, width: width, height: size.height)
                 let color: Color
                 if let value {
-                    color = Self.palette[min(Self.palette.count - 1, max(1, Int((value * Double(Self.palette.count - 1)).rounded(.up))))]
+                    let steps = Double(Self.palette.count - 1)
+                    let level = Int((value * steps).rounded(.up))
+                    color = Self.palette[min(Self.palette.count - 1, max(1, level))]
                 } else {
                     color = Schaltwerk.line.opacity(0.45)
                 }
