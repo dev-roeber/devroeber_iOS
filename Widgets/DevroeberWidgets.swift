@@ -483,12 +483,12 @@ struct RackWidgetView: View {
 struct HeatStrip: View {
     let values: [Double?]
 
-    static let palette: [Color] = {
+    nonisolated static let palette: [Color] = {
         let hexes: [Int] = [0x0D1519, 0x0F6B6A, 0x19A59A, 0x5EEAD4, 0x9FD5A4, 0xE2B55A]
         return hexes.map(color(hex:))
     }()
 
-    private static func color(hex: Int) -> Color {
+    nonisolated private static func color(hex: Int) -> Color {
         let red = Double((hex >> 16) & 0xFF) / 255
         let green = Double((hex >> 8) & 0xFF) / 255
         let blue = Double(hex & 0xFF) / 255
