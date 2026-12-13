@@ -22,8 +22,9 @@ public enum ToolModules {
             UpscalerToolFactory(),
             DiktatToolFactory(),
             MonitorToolFactory(),
-            // Geplant: Windows-VM/Firefox-Steuerung, restliche Tools, Dawarich (Reihenfolge laut Sebastian)
+            // Geplant: Dawarich (API-Key)
             ImmersiveWebToolFactory(toolIDs: ["windows-vm", "firefox"]),
+            StatusToolFactory(toolIDs: ["ki-chat", "n8n", "shadowbroker", "browser-runner", "phonebox"]),
         ],
         fallback: WebToolFactory()
     )

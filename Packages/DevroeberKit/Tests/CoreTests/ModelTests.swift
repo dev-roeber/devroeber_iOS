@@ -13,6 +13,24 @@ import Testing
         #expect(response.tools[0].httpStatus == 200)
     }
 
+    @Test func stoppedToolIsNotOnline() throws {
+        let json = #"{"tools":[{"name":"n8n","ok":true,"state":"stopped","controllable":true}]}"#
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let tool = try decoder.decode(ToolHealthResponse.self, from: Data(json.utf8)).tools[0]
+        #expect(tool.isStopped)
+        #expect(tool.level == .unknown)
+        #expect(tool.controllable == true)
+    }
+
+    @Test func controlEndpointBody() throws {
+        let endpoint = try HubAPI.control(tool: "Windows-VM", action: .restart)
+        #expect(endpoint.path == "/api/tools/control")
+        #expect(endpoint.method == .post)
+        let body = try JSONSerialization.jsonObject(with: endpoint.body ?? Data()) as? [String: String]
+        #expect(body == ["tool": "Windows-VM", "action": "restart"])
+    }
+
     @Test func unknownRoleFallsBackToUser() throws {
         let user = try JSONDecoder().decode(UserSession.self, from: Data(#"{"username":"x","role":"gast"}"#.utf8))
         #expect(user.role == .user)

@@ -38,5 +38,10 @@ public enum HubAPI {
     public static let me = Endpoint<UserSession>(.get, "/api/auth/me")
     public static let tools = Endpoint<ToolsResponse>(.get, "/api/tools")
     public static let toolHealth = Endpoint<ToolHealthResponse>(.get, "/api/tools/health")
+    /// Start/Stopp/Neustart eines Tools (nur Admin). `tool` ist der Kachelname aus `/api/tools`.
+    /// Der Dienst verlangt JSON als Content-Type und lehnt fremde Origins ab; native Requests senden keinen.
+    public static func control(tool: String, action: ToolAction) throws -> Endpoint<ToolControlResponse> {
+        try .json(.post, "/api/tools/control", body: ToolControlBody(tool: tool, action: action.rawValue))
+    }
     public static let logout = Endpoint<OKResponse>(.post, "/api/auth/logout", requiresAuth: false)
 }
