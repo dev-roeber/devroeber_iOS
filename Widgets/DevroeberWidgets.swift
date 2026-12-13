@@ -85,8 +85,10 @@ struct StatusProvider: TimelineProvider {
     func placeholder(in context: Context) -> StatusEntry {
         let names = ["Filesharing", "ytdl", "Upscaler", "Diktat", "Dawarich", "Server Monitor", "Windows-VM",
                      "Firefox", "KI-Chat", "n8n", "Shadowbroker", "PhoneBox", "Browser Runner"]
-        var snapshot = StatusSnapshot(online: 12, total: 13, problems: ["Upscaler"], date: .now)
-        snapshot.tools = names.map { StatusSnapshot.Tool(name: $0, label: $0, level: $0 == "Upscaler" ? .offline : .online) }
+        // Vorschau in der Widget-Galerie: Beispieldaten ohne erfundene Störung (früher stand hier „Upscaler gestört“,
+        // was in der Galerie wie ein echter Ausfall aussah).
+        var snapshot = StatusSnapshot(online: names.count, total: names.count, problems: [], date: .now)
+        snapshot.tools = names.map { StatusSnapshot.Tool(name: $0, label: $0, level: .online) }
         return StatusEntry(date: .now, snapshot: snapshot, error: nil)
     }
 
