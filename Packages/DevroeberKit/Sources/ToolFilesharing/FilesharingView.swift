@@ -4,10 +4,12 @@ import UniformTypeIdentifiers
 import Core
 import ToolKit
 import DesignSystem
+import ToolChrome
 
 /// Native Filesharing-Seite (U8): Senden mit Download-Links, Empfangslinks und Inbox.
 struct FilesharingView: View {
     let descriptor: ToolDescriptor
+    let context: ToolContext
     @State private var model: FilesharingModel
     @State private var mode: Mode = .send
     @State private var showImporter = false
@@ -16,7 +18,6 @@ struct FilesharingView: View {
     @State private var shareItem: ShareItem?
     @State private var pendingDelete: PendingDelete?
     @Environment(\.designTokens) private var tokens
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     enum Mode: String, CaseIterable, Identifiable {
         case send = "Senden"
@@ -26,15 +27,13 @@ struct FilesharingView: View {
 
     init(descriptor: ToolDescriptor, context: ToolContext) {
         self.descriptor = descriptor
+        self.context = context
         _model = State(initialValue: FilesharingModel(api: context.api))
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: tokens.spacing.l) {
-                PageHeader(kicker: "\(descriptor.part) · Filesharing · \(descriptor.wiring?.port ?? "")",
-                           title: "Filesharing",
-                           subtitle: summary)
+        ToolPage(descriptor: descriptor, context: context, taglines: ["Senden 10 GiB/Datei", "Empfangen 2 GiB"] + (model.loadedOnce ? [summary] : []),
+                 telemetryNote: "\(model.uploads.count) Uploads") {
                 Picker("Ansicht", selection: $mode) {
                     ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
                 }
@@ -48,16 +47,11 @@ struct FilesharingView: View {
                 case .send: sendSection
                 case .receive: receiveSection
                 }
-            }
-            .padding(.horizontal, verticalSizeClass == .compact ? tokens.spacing.pageLandscape : tokens.spacing.page)
-            .padding(.bottom, 120)
+        } actions: {
+            primaryAction
         }
-        .background(SchaltwerkBackground().ignoresSafeArea())
-        .navigationTitle("Filesharing")
-        .toolbarTitleDisplayMode(.inline)
         .refreshable { await model.reload() }
         .task { if !model.loadedOnce { await model.reload() } }
-        .safeAreaInset(edge: .bottom) { primaryAction }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
             for url in urls {
@@ -119,8 +113,6 @@ struct FilesharingView: View {
                 .controlSize(.large)
             }
         }
-        .padding(.horizontal, tokens.spacing.page)
-        .padding(.bottom, tokens.spacing.s)
     }
 
     private var retentionLabel: String {

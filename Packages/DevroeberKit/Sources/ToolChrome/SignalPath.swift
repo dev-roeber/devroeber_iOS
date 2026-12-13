@@ -68,12 +68,16 @@ public struct SignalPathView: View {
 
 /// Tool-Seite (Design Abschnitt 5): Bauteil, Port, Signalweg mit Zonenband und Verlauf.
 /// Erreichbar über den Info-Knopf jedes Web-Moduls.
-struct ToolInfoSheet: View {
+public struct ToolInfoSheet: View {
     @Environment(\.designTokens) private var tokens
     @Environment(\.dismiss) private var dismiss
     let descriptor: ToolDescriptor
 
-    var body: some View {
+    public init(descriptor: ToolDescriptor) {
+        self.descriptor = descriptor
+    }
+
+    public var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: tokens.spacing.l) {

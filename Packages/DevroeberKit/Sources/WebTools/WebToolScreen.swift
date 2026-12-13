@@ -4,6 +4,7 @@ import WebKit
 import Core
 import ToolKit
 import DesignSystem
+import ToolChrome
 import AppleIntelligence
 
 struct WebToolScreen: View {

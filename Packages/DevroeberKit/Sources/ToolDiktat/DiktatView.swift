@@ -5,11 +5,13 @@ import UniformTypeIdentifiers
 import Core
 import ToolKit
 import DesignSystem
+import ToolChrome
 import WebTools
 
 /// Native Diktat-Seite (U6): Live-Diktat übers Mikrofon, Audiodatei hochladen, Aufträge, Verlauf mit Suche.
 struct DiktatView: View {
     let descriptor: ToolDescriptor
+    let context: ToolContext
     @State private var model: DiktatModel
     @State private var live = LiveDictation()
     @State private var language = "de"
@@ -17,21 +19,19 @@ struct DiktatView: View {
     @State private var showFiles = false
     @State private var opened: OpenedDictation?
     @Environment(\.designTokens) private var tokens
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     private let api: APIClient
 
     init(descriptor: ToolDescriptor, context: ToolContext) {
         self.descriptor = descriptor
+        self.context = context
         self.api = context.api
         _model = State(initialValue: DiktatModel(api: context.api))
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: tokens.spacing.l) {
-                PageHeader(kicker: "\(descriptor.part) · diktat · \(descriptor.wiring?.port ?? "")",
-                           title: "Diktat", subtitle: subtitle)
+        ToolPage(descriptor: descriptor, context: context, taglines: taglines, status: pageStatus,
+                 telemetryNote: live.phase == .recording ? "WS live" : "\(model.dictations.count) Diktate") {
                 liveCard
                 if let error = model.errorText {
                     SurfaceCard(padding: tokens.spacing.m) {
@@ -72,13 +72,15 @@ struct DiktatView: View {
                             .buttonStyle(.plain)
                     }
                 }
+        } actions: {
+            Button { showFiles = true } label: {
+                if model.isUploading { ProgressView() } else { Label("Hochladen", systemImage: "waveform.badge.plus").labelStyle(.titleOnly) }
             }
-            .padding(.horizontal, verticalSizeClass == .compact ? tokens.spacing.pageLandscape : tokens.spacing.page)
-            .padding(.bottom, 120)
+            .buttonStyle(.glass)
+            .disabled(model.isUploading || live.isBusy)
+            .accessibilityLabel("Audiodatei hochladen")
+            recordButton
         }
-        .background(SchaltwerkBackground().ignoresSafeArea())
-        .navigationTitle("Diktat")
-        .toolbarTitleDisplayMode(.inline)
         .refreshable { await model.reload() }
         .task {
             await model.reload()
@@ -91,20 +93,6 @@ struct DiktatView: View {
         .onChange(of: live.phase) { _, phase in
             if phase == .finished { Task { await model.reload() } }
         }
-        .safeAreaInset(edge: .bottom) {
-            HStack(spacing: tokens.spacing.s) {
-                recordButton
-                Button { showFiles = true } label: {
-                    if model.isUploading { ProgressView() } else { Image(systemName: "waveform.badge.plus") }
-                }
-                .buttonStyle(.glass)
-                .disabled(model.isUploading || live.isBusy)
-                .accessibilityLabel("Audiodatei hochladen")
-            }
-            .controlSize(.large)
-            .padding(.horizontal, tokens.spacing.page)
-            .padding(.bottom, tokens.spacing.s)
-        }
         .fileImporter(isPresented: $showFiles, allowedContentTypes: [.audio, .movie], allowsMultipleSelection: false) { result in
             guard case .success(let urls) = result, let url = urls.first else { return }
             Task { await model.upload(fileAt: url, speakers: speakers ? "auto" : "off", language: language) }
@@ -114,9 +102,19 @@ struct DiktatView: View {
         }
     }
 
-    private var subtitle: String {
-        let backend = model.status?.backend.map { "Erkennung: \($0)" } ?? "Erkennung: unbekannt"
-        return "\(backend) · \(model.dictations.count) Diktate"
+    /// Kurzangaben laut Design 5.6: Erkennung, Sprecher, Sprache.
+    private var taglines: [String] {
+        [model.status?.backend.map { "Erkennung \($0)" } ?? "Live-STT",
+         speakers ? "Sprecher erkennen" : "1 Sprecher",
+         language == "de" ? "Deutsch" : "Englisch"]
+    }
+
+    /// Während der Aufnahme zeigt die Pille „nimmt auf“ (Design 5.6).
+    private var pageStatus: ToolPageStatus? {
+        switch live.phase {
+        case .recording: ToolPageStatus(.online, "nimmt auf")
+        default: nil
+        }
     }
 
     @ViewBuilder

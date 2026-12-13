@@ -4,7 +4,7 @@ Beispiel Filesharing (umgesetzt 2026-12-12, siehe `Sources/ToolFilesharing/`). Z
 
 1. **Target anlegen** in `Packages/DevroeberKit/Package.swift`:
    ```swift
-   .target(name: "ToolFilesharing", dependencies: ["Core", "ToolKit", "DesignSystem"]),
+   .target(name: "ToolFilesharing", dependencies: ["Core", "ToolKit", "DesignSystem", "ToolChrome"]),
    ```
    und `"ToolFilesharing"` zu den Abhängigkeiten von `AppFeature` hinzufügen.
 
@@ -29,11 +29,21 @@ Beispiel Filesharing (umgesetzt 2026-12-12, siehe `Sources/ToolFilesharing/`). Z
    }
    ```
 
-3. **Endpoints** als `Endpoint<Antworttyp>` definieren und mit `context.api.send(...)` aufrufen –
+3. **Seite** in den gemeinsamen Rahmen setzen (Design Abschnitt 5), Inhalt und Aktionsleiste kommen vom Tool:
+   ```swift
+   ToolPage(descriptor: descriptor, context: context, taglines: ["Senden 10 GiB/Datei"]) {
+       // Inhaltskarten (SurfaceCard)
+   } actions: {
+       Button("Datei senden") { … }.buttonStyle(.glassProminent)   // genau eine Hauptaktion
+   }
+   ```
+   Route und Signalweg stehen in `ToolKit/ToolWiring.swift`.
+
+4. **Endpoints** als `Endpoint<Antworttyp>` definieren und mit `context.api.send(...)` aufrufen –
    Sitzung und stille Neuanmeldung sind damit automatisch abgedeckt.
 
-4. **Registrieren** in `AppFeature/ToolModules.swift`: `FilesharingToolFactory()` vor den anderen
+5. **Registrieren** in `AppFeature/ToolModules.swift`: `FilesharingToolFactory()` vor den anderen
    Factories eintragen. Fertig – das Web-Modul wird für dieses Tool nicht mehr verwendet.
 
-5. **Katalog** (`ToolKit/ToolCatalog.swift`): Symbol/Reihenfolge anpassen, falls nötig.
+6. **Katalog** (`ToolKit/ToolCatalog.swift`): Symbol/Reihenfolge anpassen, falls nötig.
    Die `id` (`filesharing`) kommt von dort.

@@ -15,10 +15,13 @@ public enum ToolPresentation: Sendable, Hashable {
 public struct ToolContext: Sendable {
     public var api: APIClient
     public var environment: ServerEnvironment
+    /// Lokal gemessener 24-h-Verlauf je Tool (Telemetrie-Karte der Tool-Seiten).
+    public var telemetry: TelemetryStore
 
-    public init(api: APIClient) {
+    public init(api: APIClient, telemetry: TelemetryStore) {
         self.api = api
         self.environment = api.environment
+        self.telemetry = telemetry
     }
 }
 
