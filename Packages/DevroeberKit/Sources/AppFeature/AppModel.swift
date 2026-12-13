@@ -20,6 +20,8 @@ public final class AppModel {
     public private(set) var healthByName: [String: ToolHealth] = [:]
     public private(set) var isRefreshing = false
     public private(set) var lastHealthUpdate: Date?
+    /// Anmeldeprüfungen laut Dashboard (nil = Server liefert keine Daten).
+    public private(set) var traffic: ForwardAuthTraffic?
     public var lastError: String?
     /// Von Siri/Kurzbefehlen angefordertes Tool (Katalog-ID, z. B. `ytdl`); die Tabs öffnen es.
     public var requestedToolID: String?
@@ -174,6 +176,7 @@ public final class AppModel {
             healthByName = Dictionary(response.tools.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
             recordChanges(from: previous)
             telemetry.record(response.tools)
+            traffic = response.traffic
             lastHealthUpdate = Date()
         } catch {
             handle(error)

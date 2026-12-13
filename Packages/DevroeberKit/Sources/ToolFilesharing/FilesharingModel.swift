@@ -33,6 +33,8 @@ public final class FilesharingModel {
     public private(set) var sendLinks: [FilesharingAPI.SendLink] = []
     public private(set) var receiveLinks: [FilesharingAPI.ReceiveLink] = []
     public private(set) var inbox: [FilesharingAPI.InboxFile] = []
+    /// nil = Server liefert keine Belegung (älterer Stand oder Fehler).
+    public private(set) var quota: FilesharingAPI.Quota?
     public private(set) var uploads: [Upload] = []
     public private(set) var isLoading = false
     public private(set) var loadedOnce = false
@@ -58,6 +60,7 @@ public final class FilesharingModel {
         } catch {
             errorText = error.localizedDescription
         }
+        quota = try? await api.send(FilesharingAPI.quota())
     }
 
     // MARK: Senden
