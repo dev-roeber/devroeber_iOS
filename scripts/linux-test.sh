@@ -5,7 +5,7 @@ set -euo pipefail
 work=$(mktemp -d)
 cp -r Sources Tests "$work/"
 cd "$work"
-rm -rf Sources/WebTools Sources/AppFeature Sources/DesignSystem Sources/AppleServices Sources/AppleIntelligence Sources/ToolFilesharing Sources/ToolYtdl Sources/ToolUpscaler
+rm -rf Sources/WebTools Sources/AppFeature Sources/DesignSystem Sources/AppleServices Sources/AppleIntelligence Sources/ToolFilesharing Sources/ToolYtdl Sources/ToolUpscaler Sources/ToolDiktat
 cat > Package.swift <<'PKG'
 // swift-tools-version: 6.2
 import PackageDescription

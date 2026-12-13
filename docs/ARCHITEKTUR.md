@@ -46,9 +46,9 @@ Freigegeben am 2026-12-12 (Canvas-Version 1797115758-14f1, Übergabe in den Proj
 
 ## Apple Intelligence und Siri
 
-- Modul `AppleIntelligence` (Framework Foundation Models, Sprachmodell auf dem Gerät, offline): Im
-  Diktat-Web-Modul fasst „Zusammenfassen“ (Funkeln-Symbol unten) den markierten Text, sonst den
-  Seitentext, zu Titel, Zusammenfassung und Aufgaben zusammen. Keine Portal-Capability nötig.
+- Modul `AppleIntelligence` (Framework Foundation Models, Sprachmodell auf dem Gerät, offline): In der
+  nativen Diktat-Detailansicht fasst „Zusammenfassen“ den angezeigten Text zu Titel, Zusammenfassung und
+  Aufgaben zusammen (im Web-Modul-Fallback weiterhin über das Funkeln-Symbol). Keine Portal-Capability nötig.
   Verfügbarkeit über `SystemLanguageModel.default.availability`; ohne Apple Intelligence (z. B. iPhone
   12 Pro Max) erklärt die App, warum die Funktion fehlt.
 - App Intents (im App-Target, `App/DevroeberIntents.swift`): „Serverstatus“ (antwortet in Klartext aus
