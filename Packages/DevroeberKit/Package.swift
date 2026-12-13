@@ -20,6 +20,9 @@ let package = Package(
         .library(name: "AppFeature", targets: ["AppFeature"]),
         // Für die Widget-Erweiterung: nur API-Client und Modelle, ohne UI-Schichten.
         .library(name: "Core", targets: ["Core"]),
+        // Widget: Bauteil-Nummern (ToolWiring) und Schriften „Schaltwerk“.
+        .library(name: "ToolKit", targets: ["ToolKit"]),
+        .library(name: "DesignSystem", targets: ["DesignSystem"]),
     ],
     targets: [
         .target(name: "Core"),

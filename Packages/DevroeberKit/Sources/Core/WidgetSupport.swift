@@ -2,6 +2,22 @@ import Foundation
 
 /// Gesamtzustand für Widgets (Design 7.1 „Schaltwerk · Alles im Fluss · 11/13“), berechnet aus `/api/tools/health`.
 public struct StatusSnapshot: Sendable, Equatable {
+    /// Ein Tool im Widget (Name wie in `/api/tools/health`, Anzeige-Label, Zustand).
+    public struct Tool: Sendable, Equatable {
+        public var name: String
+        public var label: String
+        public var level: ToolHealth.Level
+        public var stopped: Bool
+
+        public init(name: String, label: String, level: ToolHealth.Level, stopped: Bool = false) {
+            self.name = name
+            self.label = label
+            self.level = level
+            self.stopped = stopped
+        }
+    }
+
+    public var tools: [Tool] = []
     public var online: Int
     public var total: Int
     public var problems: [String]
@@ -20,6 +36,7 @@ public struct StatusSnapshot: Sendable, Equatable {
         online = counted.filter { $0.level == .online }.count
         total = counted.count
         problems = counted.filter { $0.level == .offline || $0.level == .degraded }.map { $0.label ?? $0.name }
+        tools = health.map { Tool(name: $0.name, label: $0.label ?? $0.name, level: $0.level, stopped: $0.isStopped) }
         self.date = date
     }
 

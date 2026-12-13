@@ -63,7 +63,8 @@ Freigegeben am 2026-12-12 (Canvas-Version 1797115758-14f1, Übergabe in den Proj
 ## Widgets und Live-Aktivität
 
 - Target `DevroeberWidgets` (App-Erweiterung, Bundle-ID `de.roeber.devroeber.widgets`, Ordner `Widgets/`), in die
-  App eingebettet. Hängt nur am Paketprodukt `Core`.
+  App eingebettet. Hängt an den Paketprodukten `Core`, `ToolKit` (Bauteil-Nummern aus `ToolWiring`, Zuordnung über
+  `ToolCatalog.entry(forName:)`) und `DesignSystem` (Schriften, im Widget beim Start registriert).
 - Datenweg: Das Widget meldet sich selbst am Hub an. App und Widget teilen dafür die Schlüsselbund-Gruppe
   `XAGR3K7XDJ.de.roeber.devroeber.shared` (Entitlement `keychain-access-groups`, braucht keine Portal-Capability
   und keine App Group). `KeychainCredentialStore` liest zuerst die Gruppe und kopiert einen alten Eintrag ohne

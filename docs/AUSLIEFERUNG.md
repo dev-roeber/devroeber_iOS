@@ -68,7 +68,7 @@ Die App ist vorbereitet: `Config/Devroeber.entitlements` und Modul
 | WeatherKit | Entitlement `com.apple.developer.weatherkit` | App ID `de.roeber.devroeber`: WeatherKit unter **Capabilities** und unter **App Services** | erledigt 2026-12-12 |
 | CloudKit | `icloud-services: CloudKit`, Container `iCloud.de.roeber.devroeber` | iCloud-Container `iCloud.de.roeber.devroeber` anlegen; App ID: iCloud (CloudKit) an und Container zuweisen | erledigt 2026-12-12 |
 | Apple Karten | nichts (MapKit in SwiftUI braucht kein Entitlement) | nichts | – |
-| Widget-Erweiterung | Target `DevroeberWidgets`, `keychain-access-groups` (geteilte Gruppe, auch in der App) | App ID `de.roeber.devroeber.widgets`; Schlüsselbund-Gruppen brauchen keine Capability. Ob die Cloud-Signierung die App ID selbst anlegt, ist noch nicht geprüft; sonst im Portal unter Identifiers anlegen | offen, zeigt der erste TestFlight-Lauf nach dem Merge |
+| Widget-Erweiterung | Target `DevroeberWidgets`, `keychain-access-groups` (geteilte Gruppe, auch in der App) | App ID `de.roeber.devroeber.widgets`; Schlüsselbund-Gruppen brauchen keine Capability. Die Cloud-Signierung beim Export hat die Erweiterung ohne Portal-Schritt signiert | erledigt 2026-12-13, Build 0.1.0 (125) mit Widget auf dem iPhone |
 
 **Reihenfolge (gilt für jede neue Capability):** Erst Portal einrichten, dann nach `main` mergen. Fehlen die Capabilities an der App ID,
 scheitert der TestFlight-Lauf an der Signierung, weil das Profil die Entitlements nicht abdeckt. Die

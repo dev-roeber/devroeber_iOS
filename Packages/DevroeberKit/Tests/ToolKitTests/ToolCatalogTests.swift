@@ -63,4 +63,11 @@ let sampleToolsJSON = #"{"ok": true, "tools": [{"name": "KI-Chat", "icon": "💬
         #expect(!ytdl.adminOnly)
         #expect(ytdl.group == .media)
     }
+
+    @Test func healthNamesFindTheirPart() {
+        #expect(ToolCatalog.entry(forName: "Upscaler")?.id == "upscaler")
+        #expect(ToolCatalog.entry(forName: "Server Monitor")?.id == "server-monitor")
+        #expect(ToolCatalog.entry(forName: "Windows-VM").flatMap { ToolWiring.byToolID[$0.id] }?.part == "U9")
+        #expect(ToolCatalog.entry(forName: "Unbekannt") == nil)
+    }
 }
