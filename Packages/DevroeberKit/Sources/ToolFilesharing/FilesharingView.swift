@@ -22,6 +22,7 @@ struct FilesharingView: View {
     enum Mode: String, CaseIterable, Identifiable {
         case send = "Senden"
         case receive = "Empfangen"
+        case inbox = "Postfach"
         var id: String { rawValue }
     }
 
@@ -46,6 +47,7 @@ struct FilesharingView: View {
                 switch mode {
                 case .send: sendSection
                 case .receive: receiveSection
+                case .inbox: inboxSection
                 }
         } actions: {
             primaryAction
@@ -149,11 +151,11 @@ struct FilesharingView: View {
         }
     }
 
-    // MARK: Empfangen
+    // MARK: Postfach
 
     @ViewBuilder
-    private var receiveSection: some View {
-        Kicker("Inbox · \(model.inbox.count)")
+    private var inboxSection: some View {
+        Kicker("Postfach · \(model.inbox.count)")
         if model.inbox.isEmpty {
             emptyCard("Noch nichts empfangen.")
         } else {
@@ -175,6 +177,12 @@ struct FilesharingView: View {
                 }
             }
         }
+    }
+
+    // MARK: Empfangen
+
+    @ViewBuilder
+    private var receiveSection: some View {
         Kicker("Empfangslinks · \(model.receiveLinks.count)")
         if model.receiveLinks.isEmpty {
             emptyCard("Noch keine Empfangslinks. Wer den Link hat, kann dir Dateien hochladen.")

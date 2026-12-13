@@ -18,6 +18,7 @@ struct DiktatView: View {
     @State private var speakers = false
     @State private var showFiles = false
     @State private var opened: OpenedDictation?
+    @State private var vaultNote: String?
     @Environment(\.designTokens) private var tokens
     @Environment(\.scenePhase) private var scenePhase
     private let api: APIClient
@@ -33,6 +34,13 @@ struct DiktatView: View {
         ToolPage(descriptor: descriptor, context: context, taglines: taglines, status: pageStatus,
                  telemetryNote: live.phase == .recording ? "WS live" : "\(model.dictations.count) Diktate") {
                 liveCard
+                if let vaultNote {
+                    SurfaceCard(padding: tokens.spacing.m) {
+                        Label(vaultNote, systemImage: "checkmark.circle")
+                            .font(tokens.typography.caption)
+                            .foregroundStyle(tokens.palette.mint)
+                    }
+                }
                 if let error = model.errorText {
                     SurfaceCard(padding: tokens.spacing.m) {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -79,6 +87,18 @@ struct DiktatView: View {
             .buttonStyle(.glass)
             .disabled(model.isUploading || live.isBusy)
             .accessibilityLabel("Audiodatei hochladen")
+            if model.isAdmin, live.phase == .finished, let id = live.dictationID {
+                Button {
+                    Task {
+                        if let saved = await model.toVault(id, clean: false) {
+                            vaultNote = saved.vaultPath.map { "Im Vault: \($0)" } ?? "An den Vault übergeben."
+                        }
+                    }
+                } label: {
+                    Label("In Obsidian ablegen", systemImage: "tray.and.arrow.down").labelStyle(.titleOnly)
+                }
+                .buttonStyle(.glass)
+            }
             recordButton
         }
         .refreshable { await model.reload() }
