@@ -10,6 +10,9 @@ struct SettingsView: View {
     @State private var confirmLogout = false
     @State private var serviceChecks: [AppleServices.CheckResult] = []
     @State private var isChecking = false
+    @State private var confirmClearTelemetry = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         NavigationStack {
@@ -35,9 +38,25 @@ struct SettingsView: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
-                Section("Server") {
-                    LabeledContent("Adresse", value: model.environment.host)
+                Section("Verbindung") {
+                    LabeledContent("Server", value: model.environment.host)
                     LabeledContent("Tools", value: "\(model.tools.count)")
+                    LabeledContent("Tailnet", value: tailnetText)
+                }
+                Section {
+                    LabeledContent("Animationen", value: reduceMotion ? "reduziert (System)" : "wie System")
+                    LabeledContent("Transparenz", value: reduceTransparency ? "reduziert (System)" : "wie System")
+                } header: {
+                    Text("Darstellung")
+                } footer: {
+                    Text("Folgt den Bedienungshilfen von iOS (Bewegung reduzieren, Transparenz reduzieren); eine eigene Einstellung gibt es nicht.")
+                }
+                Section {
+                    LabeledContent("Mitteilungen", value: "ab v0.3 (Geräte-Token)")
+                } header: {
+                    Text("Mitteilungen")
+                } footer: {
+                    Text("Job fertig, Dienst ausgefallen und Briefing brauchen Push vom Server; das kommt mit dem Geräte-Token.")
                 }
                 Section {
                     LabeledContent("Sitzung", value: "Cookie, 30 min ohne Aktivität")
@@ -70,8 +89,13 @@ struct SettingsView: View {
                 } footer: {
                     Text("Apple Karten braucht keine Einrichtung.")
                 }
-                Section("App") {
+                Section {
                     LabeledContent("Version", value: Self.version)
+                    Button("Lokale Messwerte löschen", role: .destructive) { confirmClearTelemetry = true }
+                } header: {
+                    Text("App")
+                } footer: {
+                    Text("Die Telemetrie der Tool-Seiten misst die App selbst und speichert sie nur auf diesem Gerät.")
                 }
                 Section {
                     Button("Abmelden", role: .destructive) { confirmLogout = true }
@@ -85,12 +109,23 @@ struct SettingsView: View {
                     Button("Fertig", systemImage: "xmark") { dismiss() }
                 }
             }
+            .confirmationDialog("Lokale Messwerte löschen?", isPresented: $confirmClearTelemetry, titleVisibility: .visible) {
+                Button("Löschen", role: .destructive) { model.telemetry.clear() }
+            }
             .confirmationDialog("Abmelden und gespeichertes Passwort löschen?", isPresented: $confirmLogout,
                                 titleVisibility: .visible) {
                 Button("Abmelden", role: .destructive) {
                     Task { await model.logout() }
                 }
             }
+        }
+    }
+
+    private var tailnetText: String {
+        switch model.tailnetReachable {
+        case true?: "verbunden"
+        case false?: "getrennt"
+        case nil: "nicht geprüft"
         }
     }
 
