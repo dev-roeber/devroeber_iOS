@@ -39,7 +39,7 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   mit genau einer Hauptaktion; Signalweg-Info und Dienststeuerung (Admins) im „⋯“-Menü. Die Telemetrie misst die
   App selbst (Antwortzeit aus `/api/tools/health` je 30-min-Feld, nur solange die App geöffnet ist); der Server
   führt keinen Verlauf, leere Felder heißen „keine Daten“.
-- Profil im Design, Ereignisse (von der App beobachtete Zustandswechsel, der Server führt kein Protokoll),
+- Profil im Design, Ereignisse (von der App beobachtete Zustandswechsel mit Filter Alle/Warnungen, der Server führt kein Protokoll),
   Querformat mit 58 pt Rand. Widgets und Live-Aktivität folgen.
 - Diktat-Zusammenfassung auf dem Gerät (Apple Intelligence, nur auf Geräten mit Apple Intelligence) und
   Siri/Kurzbefehle „Serverstatus“ und „Link mit ytdl laden“ (startet den Download direkt, auch aus dem Teilen-Menü).

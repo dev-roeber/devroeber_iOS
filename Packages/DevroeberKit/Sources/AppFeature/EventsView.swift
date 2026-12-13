@@ -7,13 +7,31 @@ struct EventsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.designTokens) private var tokens
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @State private var filter: Filter = .all
+
+    enum Filter: String, CaseIterable, Identifiable {
+        case all = "Alle", warnings = "Warnungen"
+        var id: String { rawValue }
+    }
+
+    /// Warnung = Wechsel weg von „läuft“ (Design 2.5).
+    private func isWarning(_ event: ToolEvent) -> Bool { event.to != StatusLevel.online.label }
+
+    private var shown: [ToolEvent] {
+        filter == .all ? model.events : model.events.filter(isWarning)
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: tokens.spacing.l) {
-                PageHeader(kicker: "Ereignisse · \(model.events.count)", title: "Ereignisse",
+                PageHeader(kicker: "Mitteilungen · \(model.events.count) Ereignisse · \(model.events.filter(isWarning).count) Warnungen",
+                           title: "Ereignisse",
                            subtitle: "beobachtet von der App, nicht vom Server")
-                if model.events.isEmpty {
+                Picker("Filter", selection: $filter) {
+                    ForEach(Filter.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                if shown.isEmpty {
                     SurfaceCard {
                         Text("keine Daten · noch kein Zustandswechsel beobachtet")
                             .font(tokens.typography.meta)
@@ -22,7 +40,7 @@ struct EventsView: View {
                 } else {
                     SurfaceCard(padding: 0) {
                         VStack(spacing: 0) {
-                            ForEach(model.events) { event in
+                            ForEach(shown) { event in
                                 row(event)
                                 Rectangle()
                                     .fill(tokens.palette.surfaceLine.opacity(0.6))
