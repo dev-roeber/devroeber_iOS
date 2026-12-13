@@ -26,13 +26,15 @@ let package = Package(
         .target(name: "AppleIntelligence"),
         .target(name: "ToolFilesharing", dependencies: ["Core", "ToolKit", "DesignSystem"]),
         .target(name: "ToolYtdl", dependencies: ["Core", "ToolKit", "DesignSystem"]),
+        .target(name: "ToolUpscaler", dependencies: ["Core", "ToolKit", "DesignSystem"]),
         .target(name: "WebTools", dependencies: ["Core", "ToolKit", "DesignSystem", "AppleIntelligence"]),
         .target(name: "AppleServices"),
-        .target(name: "AppFeature", dependencies: ["Core", "ToolKit", "DesignSystem", "WebTools", "AppleServices", "ToolFilesharing", "ToolYtdl"]),
+        .target(name: "AppFeature", dependencies: ["Core", "ToolKit", "DesignSystem", "WebTools", "AppleServices", "ToolFilesharing", "ToolYtdl", "ToolUpscaler"]),
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
         .testTarget(name: "ToolKitTests", dependencies: ["ToolKit"]),
         .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"]),
         .testTarget(name: "ToolFilesharingTests", dependencies: ["ToolFilesharing"]),
         .testTarget(name: "ToolYtdlTests", dependencies: ["ToolYtdl"]),
+        .testTarget(name: "ToolUpscalerTests", dependencies: ["ToolUpscaler"]),
     ]
 )

@@ -14,14 +14,17 @@ public struct Endpoint<Response: Decodable & Sendable>: Sendable {
     /// Content-Type bei Requests mit Body. Standard JSON (verlangt die Same-Origin-Prüfung des Hubs);
     /// Binärdaten (z. B. Upload-Chunks) mit `application/octet-stream`.
     public var contentType: String
+    /// Zusätzliche Header (z. B. `Content-Range` bei Upscaler-Uploads).
+    public var headers: [String: String]
 
     public init(_ method: HTTPMethod, _ path: String, body: Data? = nil, requiresAuth: Bool = true,
-                contentType: String = "application/json") {
+                contentType: String = "application/json", headers: [String: String] = [:]) {
         self.method = method
         self.path = path
         self.body = body
         self.requiresAuth = requiresAuth
         self.contentType = contentType
+        self.headers = headers
     }
 
     public static func json<Body: Encodable>(_ method: HTTPMethod, _ path: String, body: Body,
