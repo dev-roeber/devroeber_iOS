@@ -66,6 +66,25 @@ final class WebToolModel {
         return (result as? String) ?? ""
     }
 
+    /// Tasten und Ablage für noVNC (Windows-VM, Firefox, Design 8.9). Klickt die Schaltflächen der
+    /// noVNC-Oberfläche (vnc.html, IDs `noVNC_*`). Gibt `false` zurück, wenn die Seite sie nicht hat.
+    func noVNC(_ key: NoVNCKey) async -> Bool {
+        let script: String
+        switch key {
+        case .pasteText(let text):
+            let data = (try? JSONSerialization.data(withJSONObject: [text])) ?? Data("[\"\"]".utf8)
+            let literal = String(decoding: data, as: UTF8.self)
+            script = """
+            (function(){var t=document.getElementById('noVNC_clipboard_text');if(!t)return false;\
+            t.value=\(literal)[0];t.dispatchEvent(new Event('change'));return true;})()
+            """
+        default:
+            script = "(function(){var b=document.getElementById('\(key.buttonID)');if(!b)return false;b.click();return true;})()"
+        }
+        let result = try? await webView.evaluateJavaScript(script)
+        return (result as? Bool) ?? false
+    }
+
     func reload() {
         errorMessage = nil
         if webView.url == nil {
@@ -142,6 +161,22 @@ enum CookieBridge {
     static func copySharedCookies(into store: WKHTTPCookieStore) async {
         for cookie in HTTPCookieStorage.shared.cookies ?? [] {
             await store.setCookie(cookie)
+        }
+    }
+}
+
+/// Tasten der noVNC-Leiste.
+enum NoVNCKey: Equatable {
+    case ctrlAltDel, keyboard, escape, tab
+    case pasteText(String)
+
+    var buttonID: String {
+        switch self {
+        case .ctrlAltDel: "noVNC_send_ctrl_alt_del_button"
+        case .keyboard: "noVNC_keyboard_button"
+        case .escape: "noVNC_send_esc_button"
+        case .tab: "noVNC_send_tab_button"
+        case .pasteText: "noVNC_clipboard_text"
         }
     }
 }
