@@ -18,6 +18,8 @@ public struct StatusSnapshot: Sendable, Equatable {
     }
 
     public var tools: [Tool] = []
+    /// Anmeldeprüfungen (forward_auth) laut Server; nil = keine Daten.
+    public var traffic: ForwardAuthTraffic?
     public var online: Int
     public var total: Int
     public var problems: [String]
@@ -31,6 +33,18 @@ public struct StatusSnapshot: Sendable, Equatable {
     }
 
     /// Bewusst beendete Tools zählen nicht als Problem und nicht als aktiv.
+    public init(response: ToolHealthResponse, date: Date = Date()) {
+        self.init(health: response.tools, date: date)
+        traffic = response.traffic
+    }
+
+    /// Kurzform für das Widget, z. B. „12,4/min“; nil = Server liefert keine Daten.
+    public var trafficShort: String? {
+        guard let traffic else { return nil }
+        let rate = traffic.perMinute.formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "de_DE")))
+        return "\(rate)/min"
+    }
+
     public init(health: [ToolHealth], date: Date = Date()) {
         let counted = health.filter { !$0.isStopped }
         online = counted.filter { $0.level == .online }.count

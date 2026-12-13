@@ -18,6 +18,15 @@ import Testing
         #expect(snapshot.tools[1].level == .offline)
     }
 
+    @Test func snapshotCarriesTraffic() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let withTraffic = try decoder.decode(ToolHealthResponse.self, from: Data(#"{"tools":[],"traffic":{"window_seconds":300,"requests":5,"allowed":5,"redirected":0,"denied":0,"per_minute":1}}"#.utf8))
+        #expect(StatusSnapshot(response: withTraffic).trafficShort == "1/min")
+        let without = try decoder.decode(ToolHealthResponse.self, from: Data(#"{"tools":[]}"#.utf8))
+        #expect(StatusSnapshot(response: without).trafficShort == nil)
+    }
+
     @Test func emptySnapshotHasNoData() {
         #expect(StatusSnapshot(health: []).headline == "keine Daten")
     }

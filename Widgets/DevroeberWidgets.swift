@@ -112,7 +112,7 @@ struct StatusProvider: TimelineProvider {
         do {
             let response = try await api.send(HubAPI.toolHealth)
             await WidgetTelemetry.record(response.tools)
-            return StatusEntry(date: .now, snapshot: StatusSnapshot(health: response.tools), error: nil)
+            return StatusEntry(date: .now, snapshot: StatusSnapshot(response: response), error: nil)
         } catch {
             return StatusEntry(date: .now, snapshot: nil, error: "App öffnen und anmelden")
         }
@@ -234,6 +234,12 @@ struct StatusWidgetView: View {
             Text(countText)
                 .font(Schaltwerk.mono(12, bold: true))
                 .foregroundStyle(stateColor)
+            // Durchsatz = Anmeldeprüfungen über forward_auth (5 min), kein Gesamt-Durchsatz.
+            Text("U3 Anmeldungen " + (entry.snapshot?.trafficShort ?? "keine Daten"))
+                .font(Schaltwerk.mono(10))
+                .foregroundStyle(Schaltwerk.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             Spacer(minLength: 0)
             footer(maxProblems: 2)
         }
