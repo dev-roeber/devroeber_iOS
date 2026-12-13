@@ -21,4 +21,11 @@ import Testing
         #expect(summary.breakdown == "ytdl 2 · Diktat 1")
         #expect(JobsSummary().total == nil)
     }
+
+    @Test func sentenceForSiri() {
+        #expect(JobsSummary().sentence == "Für die Aufträge liegen keine Daten vor.")
+        #expect(JobsSummary(ytdl: 0, diktat: 0).sentence == "Keine laufenden Aufträge.")
+        #expect(JobsSummary(ytdl: 1).sentence == "1 laufender Auftrag: ytdl 1.")
+        #expect(JobsSummary(ytdl: 2, diktat: 1, upscaler: nil).sentence == "3 laufende Aufträge: ytdl 2, Diktat 1.")
+    }
 }

@@ -62,7 +62,9 @@ Freigegeben am 2026-12-12 (Canvas-Version 1797115758-14f1, Übergabe in den Proj
 - App Intents (im App-Target, `App/DevroeberIntents.swift`): „Serverstatus“ (antwortet in Klartext aus
   `/api/tools/health`) und „Link mit ytdl laden“ (startet direkt einen Auftrag über
   `POST /ytdl/api/jobs`, wahlweise nur Audio). Beide auch in der Kurzbefehle-App und
-  über das Teilen-Menü nutzbar.
+  über das Teilen-Menü nutzbar. Dazu „Tool öffnen“ (`ToolChoice`-Auswahl der 13 Tools, öffnet die App über
+  `AppModel.requestedToolID` direkt auf der Tool-Seite) und „Laufende Jobs“ (zählt aktive Aufträge in ytdl,
+  Diktat und Upscaler wie das Jobs-Widget, `JobsSummary.sentence`).
 
 ## Widgets und Live-Aktivität
 

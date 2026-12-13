@@ -68,7 +68,8 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   die App aktualisiert sie nur, solange sie geöffnet ist und Fortschritt empfängt (kein Push). Das Widget liest die
   Anmeldung aus einer geteilten Schlüsselbund-Gruppe; vorhandene Anmeldedaten übernimmt die App beim ersten Start.
 - Diktat-Zusammenfassung auf dem Gerät (Apple Intelligence, nur auf Geräten mit Apple Intelligence) und
-  Siri/Kurzbefehle „Serverstatus“ und „Link mit ytdl laden“ (startet den Download direkt, auch aus dem Teilen-Menü).
+  Siri/Kurzbefehle „Serverstatus“, „Link mit ytdl laden“ (startet den Download direkt, auch aus dem Teilen-Menü),
+  „Tool öffnen“ (z. B. „Öffne Diktat in devroeber“) und „Laufende Jobs“ (ytdl, Diktat, Upscaler).
 - Keine Serveränderungen nötig.
 
 ## Aufbau

@@ -19,6 +19,14 @@ public struct JobsSummary: Sendable, Equatable {
         return known.isEmpty ? nil : known.reduce(0, +)
     }
 
+    /// Klartext für Siri und Kurzbefehle.
+    public var sentence: String {
+        guard let total else { return "Für die Aufträge liegen keine Daten vor." }
+        if total == 0 { return "Keine laufenden Aufträge." }
+        let noun = total == 1 ? "laufender Auftrag" : "laufende Aufträge"
+        return "\(total) \(noun): " + breakdown.replacingOccurrences(of: " · ", with: ", ") + "."
+    }
+
     /// „ytdl 2 · Diktat 1“: nur Dienste mit laufenden Aufträgen.
     public var breakdown: String {
         let parts = [("ytdl", ytdl), ("Diktat", diktat), ("Upscaler", upscaler)]
