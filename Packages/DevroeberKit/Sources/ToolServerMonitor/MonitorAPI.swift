@@ -5,7 +5,7 @@ import FoundationNetworking
 import Core
 
 /// Server-Monitor-API (Dienst `services/server-monitor`, nur über Tailscale Serve
-/// `https://devroeber.tail71a8bc.ts.net:8452/server/`). Verlangt Admin-Session und Tailscale-Identität.
+/// `https://devroeber.example.ts.net:8452/server/`). Verlangt Admin-Session und Tailscale-Identität.
 ///
 /// Das Session-Cookie `ytdl_session` setzt der Hub für `devroeber.de`; auf dem Tailnet-Host schickt es
 /// iOS deshalb nicht von selbst mit. Der Dienst nutzt aber dieselbe Sitzungsdatenbank wie der Hub,

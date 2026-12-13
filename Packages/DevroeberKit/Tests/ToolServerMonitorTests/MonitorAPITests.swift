@@ -10,10 +10,10 @@ import Testing
     }
 
     @Test func baseAndURLs() {
-        let base = MonitorAPI.base(from: URL(string: "https://devroeber.tail71a8bc.ts.net:8452/server/")!)
-        #expect(base.absoluteString == "https://devroeber.tail71a8bc.ts.net:8452/server/api/v1")
+        let base = MonitorAPI.base(from: URL(string: "https://devroeber.example.ts.net:8452/server/")!)
+        #expect(base.absoluteString == "https://devroeber.example.ts.net:8452/server/api/v1")
         #expect(MonitorAPI.url(base: base, path: "processes?limit=40&sort=cpu").absoluteString
-                == "https://devroeber.tail71a8bc.ts.net:8452/server/api/v1/processes?limit=40&sort=cpu")
+                == "https://devroeber.example.ts.net:8452/server/api/v1/processes?limit=40&sort=cpu")
         #expect(MonitorAPI.cookieHeader(sessionID: "abc") == "ytdl_session=abc")
     }
 
