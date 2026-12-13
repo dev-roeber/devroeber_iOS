@@ -21,7 +21,7 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   Zusammenfassung auf dem Gerät, Export .md/.txt, Vault nur für Admins, nach einem Live-Diktat direkt „In Obsidian ablegen“ in der Aktionsleiste, Sprecher umbenennen).
 - **Server Monitor** nativ (nur Admin, nur über Tailscale): CPU je Kern, RAM, Load, Temperatur, Netzrate,
   Verlauf seit Öffnen, Dienste, Container, Prozesse, Schnittstellen, Datenträger. Der Dienst läuft auf dem
-  Tailnet-Host `devroeber.tail71a8bc.ts.net:8452`, für den iOS das Hub-Cookie nicht mitschickt; die App setzt
+  Tailnet-Host `devroeber.example.ts.net:8452`, für den iOS das Hub-Cookie nicht mitschickt; die App setzt
   dort den Cookie-Header mit derselben Sitzung selbst (gleiche Sitzungsdatenbank). Das Terminal ist in der App
   noch nicht eingebaut (braucht Step-up mit Passwort/Passkey).
 - Windows-VM und Firefox als Vollbild-Hülle (noVNC) mit Steuerung Starten/Beenden/Neu starten
@@ -48,6 +48,11 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   Querformat mit 58 pt Rand; Tool-Seiten im Querformat zweispaltig wie Design 8.7/8.8 (links Kopf, Signalweg,
   Telemetrie, rechts der Inhalt). Fluss: Pipeline im Querformat waagerecht (8.3), darunter das Lastbild aller
   Tools mit 48 Halbstunden-Feldern (8.5, von der App gemessen; vorher „keine Daten“).
+- Netz und Betrieb (Abschnitt 3, aus dem Fluss-Tab): Schaltplan mit einem Netz je Tool-Route, gruppiert nach
+  Eingang (J1 öffentlich oder Tailnet), und Inspektor (Antwortzeit, Hops, Weg, „Dienst öffnen“); im Querformat
+  Liste links, Inspektor rechts (8.2). Topologie mit den Zonen Internet, Public Edge, Tailnet und Server intern,
+  Ports aus der Verdrahtung mit Zustands-LED; im Querformat als Spalten (8.4). Rack (3.2) fehlt, weil die echte
+  Hardwareliste fehlt.
 - Widget-Erweiterung (Design 7): Status-Widget im Schaltwerk-Stil (klein mit Ring aktiver Tools; mittel mit
   Mini-Platine, je Tool ein Bauteil mit echter Nummer und Zustands-LED; Sperrbildschirm rund, rechteckig und
   einzeilig) mit „Alles im Fluss“ bzw. Zahl gestörter Tools und deren Bauteilen aus `/api/tools/health`, Aktualisierung etwa alle 15 Minuten (iOS

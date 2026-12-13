@@ -48,9 +48,21 @@ lässt sich nachträglich nicht ändern, nur durch einen neuen Schlüssel ersetz
 
 ### Kosten
 
-Privates Repo: Bei GitHub Free sind 2.000 Actions-Minuten/Monat enthalten, macOS-Minuten zählen
-10-fach (≈ 200 macOS-Minuten). Gemessen: Build + Tests im Simulator (CI) knapp 2 Minuten,
+Das Repo ist seit 2026-12-13 öffentlich: Standard-Runner (auch macOS) kosten dort keine Actions-Minuten.
+Vorher (privat, GitHub Free) waren 2.000 Minuten/Monat enthalten, macOS zählte 10-fach (≈ 200 macOS-Minuten);
+die waren im Dezember 2026 aufgebraucht. Gemessen: Build + Tests im Simulator (CI) knapp 2 Minuten,
 TestFlight-Lauf (Archiv + Upload) ca. 2,5 Minuten.
+
+### Absicherung als öffentliches Repo (Stand 2026-12-13)
+
+- Vor dem Umschalten geprüft: gitleaks 8.24.3 und trufflehog 3.90.6 über alle Commits, Branches und PR-Refs,
+  keine Secrets gefunden. Schlüssel liegen nur in GitHub Secrets.
+- Fork-PRs bekommen keine Secrets (`pull_request`, kein `pull_request_target`); Workflows aus Forks laufen erst
+  nach Freigabe (Einstellung „Require approval for all external contributors“).
+- Beide Workflows laufen mit `permissions: contents: read`.
+- Secret scanning und Push protection sind an; Ruleset „main-schutz“ verbietet Löschen und Force-Push auf `main`.
+- Beispieladressen in Tests und README sind Platzhalter (`devroeber.example.ts.net`, `100.64.0.10`). Ältere Commits
+  enthalten noch die echten Tailnet-Adressen; die sind nur im Tailnet erreichbar.
 
 ### Hinweise
 

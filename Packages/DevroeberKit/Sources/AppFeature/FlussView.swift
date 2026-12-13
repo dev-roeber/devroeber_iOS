@@ -44,6 +44,19 @@ struct FlussView: View {
     var body: some View {
         SchaltwerkPage(title: "Fluss") {
             PageHeader(kicker: "Fluss · Pipeline", title: "Signalfluss", subtitle: throughputLine)
+            HStack(spacing: tokens.spacing.s) {
+                NavigationLink { SchaltplanView() } label: {
+                    Label("Schaltplan", systemImage: "point.3.filled.connected.trianglepath.dotted")
+                        .frame(maxWidth: .infinity)
+                }
+                NavigationLink { TopologieView() } label: {
+                    Label("Topologie", systemImage: "square.grid.3x3.topleft.filled")
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .font(tokens.typography.rowTitle)
+            .buttonStyle(.glass)
+            .controlSize(.large)
             SurfaceCard {
                 if verticalSizeClass == .compact {
                     // Querformat 8.3: Pipeline waagerecht.
