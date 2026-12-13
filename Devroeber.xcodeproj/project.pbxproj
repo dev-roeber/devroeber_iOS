@@ -10,6 +10,8 @@
 		D0E1A0010000000000000001 /* AppFeature in Frameworks */ = {isa = PBXBuildFile; productRef = D0E1A0010000000000000020 /* AppFeature */; };
 		D0E1A0010000000000000032 /* Core in Frameworks */ = {isa = PBXBuildFile; productRef = D0E1A001000000000000003E /* Core */; };
 		D0E1A0010000000000000033 /* DevroeberWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D0E1A0010000000000000030 /* DevroeberWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D0E1A0010000000000000040 /* ToolKit in Frameworks */ = {isa = PBXBuildFile; productRef = D0E1A0010000000000000042 /* ToolKit */; };
+		D0E1A0010000000000000041 /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = D0E1A0010000000000000043 /* DesignSystem */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -72,6 +74,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				D0E1A0010000000000000032 /* Core in Frameworks */,
+				D0E1A0010000000000000040 /* ToolKit in Frameworks */,
+				D0E1A0010000000000000041 /* DesignSystem in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -162,6 +166,8 @@
 			name = DevroeberWidgets;
 			packageProductDependencies = (
 				D0E1A001000000000000003E /* Core */,
+				D0E1A0010000000000000042 /* ToolKit */,
+				D0E1A0010000000000000043 /* DesignSystem */,
 			);
 			productName = DevroeberWidgets;
 			productReference = D0E1A0010000000000000030 /* DevroeberWidgets.appex */;
@@ -482,6 +488,14 @@
 		D0E1A001000000000000003E /* Core */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Core;
+		};
+		D0E1A0010000000000000042 /* ToolKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ToolKit;
+		};
+		D0E1A0010000000000000043 /* DesignSystem */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DesignSystem;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

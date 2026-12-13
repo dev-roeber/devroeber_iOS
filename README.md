@@ -43,8 +43,9 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 - Profil im Design (6.1: Verbindung mit Tailnet-Zustand, Darstellung nach iOS-Bedienungshilfen, Mitteilungen
   ab v0.3, lokale Messwerte löschen), Ereignisse (von der App beobachtete Zustandswechsel mit Filter Alle/Warnungen, der Server führt kein Protokoll),
   Querformat mit 58 pt Rand.
-- Widget-Erweiterung (Design 7): Status-Widget (klein, mittel, Sperrbildschirm rechteckig und einzeilig) mit
-  „Alles im Fluss“ bzw. Zahl gestörter Tools aus `/api/tools/health`, Aktualisierung etwa alle 15 Minuten (iOS
+- Widget-Erweiterung (Design 7): Status-Widget im Schaltwerk-Stil (klein mit Ring aktiver Tools; mittel mit
+  Mini-Platine, je Tool ein Bauteil mit echter Nummer und Zustands-LED; Sperrbildschirm rund, rechteckig und
+  einzeilig) mit „Alles im Fluss“ bzw. Zahl gestörter Tools und deren Bauteilen aus `/api/tools/health`, Aktualisierung etwa alle 15 Minuten (iOS
   entscheidet den genauen Zeitpunkt). Live-Aktivität für laufende ytdl-Aufträge (Sperrbildschirm, Dynamic Island);
   die App aktualisiert sie nur, solange sie geöffnet ist und Fortschritt empfängt (kein Push). Das Widget liest die
   Anmeldung aus einer geteilten Schlüsselbund-Gruppe; vorhandene Anmeldedaten übernimmt die App beim ersten Start.

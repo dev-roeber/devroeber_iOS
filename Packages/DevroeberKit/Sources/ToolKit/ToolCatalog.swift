@@ -36,6 +36,13 @@ public enum ToolCatalog {
         return entries.first { entry in entry.keywords.contains { haystack.contains($0) } }
     }
 
+    /// Treffer nur über den Namen, z. B. für Einträge aus `/api/tools/health` (dort fehlt die URL).
+    public static func entry(forName name: String) -> Entry? {
+        let haystack = name.lowercased()
+        return entries.first { entry in entry.keywords.contains { haystack.contains($0) } }
+            ?? entries.first { $0.id == slug(name) }
+    }
+
     public static func descriptor(for tool: RemoteTool) -> ToolDescriptor? {
         guard let url = URL(string: tool.url), url.scheme != nil else { return nil }
         let entry = entry(for: tool)
