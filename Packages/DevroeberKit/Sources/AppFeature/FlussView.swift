@@ -6,35 +6,81 @@ import ToolChrome
 import WebTools
 
 /// Tab 2.3 „Fluss“: der Weg vom iPhone über Caddy und Anmeldung zu den Diensten.
-/// Durchsatz (req/s) und Verlauf liefert der Server noch nicht, sie stehen als „keine Daten“ da.
+/// Durchsatz (req/s) liefert der Server noch nicht („keine Daten“); das Lastbild misst die App selbst.
+/// Im Querformat läuft die Pipeline waagerecht (Design 8.3).
 struct FlussView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.designTokens) private var tokens
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private struct Stage {
+        let part: String
+        let title: String
+        let detail: String
+        let zone: Zone
+        var auth = false
+    }
+
+    private var stages: [Stage] {
+        [
+            Stage(part: "iPhone", title: "Gerät", detail: model.isOffline ? "offline" : "verbunden", zone: .device),
+            Stage(part: "J1", title: "caddy-pub :443", detail: "\(count(.public)) öffentliche Tools", zone: .public),
+            Stage(part: "TS0", title: "Tailnet devroeber", detail: "\(count(.tailnet)) Tailnet-Tools", zone: .tailnet),
+            Stage(part: "U3", title: "forward_auth :8098", detail: "\(authCount) Tools hinter Anmeldung", zone: .internal, auth: true),
+            Stage(part: "Dienste", title: "\(model.tools.count) Einschübe", detail: "\(model.count(.online)) laufen", zone: .internal),
+        ]
+    }
 
     var body: some View {
         SchaltwerkPage(title: "Fluss") {
             PageHeader(kicker: "Fluss · Pipeline", title: "Signalfluss", subtitle: "Durchsatz: keine Daten")
             SurfaceCard {
-                VStack(alignment: .leading, spacing: 0) {
-                    stage(part: "iPhone", title: "Gerät", detail: model.isOffline ? "offline" : "verbunden", zone: .device)
-                    connector
-                    stage(part: "J1", title: "caddy-pub :443", detail: "\(count(.public)) öffentliche Tools", zone: .public)
-                    connector
-                    stage(part: "TS0", title: "Tailnet devroeber", detail: "\(count(.tailnet)) Tailnet-Tools", zone: .tailnet)
-                    connector
-                    stage(part: "U3", title: "forward_auth :8098", detail: "\(authCount) Tools hinter Anmeldung", zone: .internal, auth: true)
-                    connector
-                    stage(part: "Dienste", title: "\(model.tools.count) Einschübe", detail: "\(model.count(.online)) laufen", zone: .internal)
+                if verticalSizeClass == .compact {
+                    // Querformat 8.3: Pipeline waagerecht.
+                    HStack(alignment: .center, spacing: 0) {
+                        ForEach(Array(stages.enumerated()), id: \.offset) { index, item in
+                            if index > 0 { horizontalConnector }
+                            stageCard(item)
+                        }
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(stages.enumerated()), id: \.offset) { index, item in
+                            if index > 0 { connector }
+                            stage(part: item.part, title: item.title, detail: item.detail, zone: item.zone, auth: item.auth)
+                        }
+                    }
                 }
             }
             VStack(alignment: .leading, spacing: tokens.spacing.s) {
-                Kicker("Verlauf 24 h")
+                HStack {
+                    Kicker("Lastbild · 24 h")
+                    Spacer()
+                    Text("30-min-Felder · von der App gemessen")
+                        .font(tokens.typography.meta)
+                        .foregroundStyle(tokens.palette.textMuted)
+                }
                 SurfaceCard(padding: tokens.spacing.m) {
-                    VStack(alignment: .leading, spacing: tokens.spacing.s) {
-                        HeatmapStrip.noData
-                        Text("keine Daten · der Server speichert noch keinen Verlauf")
+                    VStack(alignment: .leading, spacing: tokens.spacing.xs) {
+                        ForEach(model.tools) { tool in
+                            HStack(spacing: tokens.spacing.s) {
+                                Text(tool.part)
+                                    .font(tokens.typography.meta)
+                                    .foregroundStyle(tokens.palette.textMuted)
+                                    .frame(width: 34, alignment: .leading)
+                                Text(tool.title)
+                                    .font(tokens.typography.caption)
+                                    .foregroundStyle(tokens.palette.text)
+                                    .lineLimit(1)
+                                    .frame(width: verticalSizeClass == .compact ? 130 : 84, alignment: .leading)
+                                HeatmapStrip(values: model.telemetry.series(for: tool.healthName).heat(now: Date()))
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                        Text("Leere Felder: keine Messung (App war geschlossen). Der Server führt keinen Verlauf.")
                             .font(tokens.typography.meta)
                             .foregroundStyle(tokens.palette.textMuted)
+                            .padding(.top, tokens.spacing.xs)
                     }
                 }
             }
@@ -72,6 +118,35 @@ struct FlussView: View {
             .fill(tokens.palette.gold.opacity(0.6))
             .frame(width: 1.5, height: 18)
             .padding(.leading, 21)
+    }
+
+    private var horizontalConnector: some View {
+        Rectangle()
+            .fill(tokens.palette.gold.opacity(0.6))
+            .frame(minWidth: 8, maxWidth: 24, maxHeight: 1.5)
+    }
+
+    private func stageCard(_ item: Stage) -> some View {
+        VStack(alignment: .leading, spacing: tokens.spacing.xs) {
+            HStack(spacing: tokens.spacing.xs) {
+                PartTag(item.part)
+                Spacer(minLength: 0)
+            }
+            Text(item.title)
+                .font(tokens.typography.rowTitle)
+                .foregroundStyle(item.auth ? tokens.palette.signalRed : tokens.palette.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(item.detail)
+                .font(tokens.typography.meta)
+                .foregroundStyle(tokens.palette.textMuted)
+                .lineLimit(2)
+            ZoneTag(item.zone)
+        }
+        .padding(tokens.spacing.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(tokens.palette.surfaceLine, lineWidth: 1))
+        .accessibilityElement(children: .combine)
     }
 
     private func stage(part: String, title: String, detail: String, zone: Zone, auth: Bool = false) -> some View {
