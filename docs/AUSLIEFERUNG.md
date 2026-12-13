@@ -18,7 +18,7 @@ Stand: 2026-12-12. Gearbeitet wird ohne Mac: GitHub → GitHub Actions → TestF
 
 Läuft bei jedem Push auf `main` (außer reine Doku-Änderungen) und manuell über „Run workflow“:
 
-1. macOS-Runner (`macos-26`) archiviert die App (Release), dabei nur ad hoc signiert (`CODE_SIGN_IDENTITY=-`).
+1. macOS-Runner (`xcode-27`, Xcode 27.2, iOS-27-SDK) archiviert die App (Release), dabei nur ad hoc signiert (`CODE_SIGN_IDENTITY=-`).
    Grund: Automatisches Signieren beim Archivieren legte auf jedem frischen Runner ein neues
    „Apple Development“-Zertifikat an; am 2026-12-13 war Apples Höchstzahl erreicht (Läufe 13/14 gescheitert).
 2. Die echte Signatur (Apple Distribution) setzt der Export über einen App-Store-Connect-API-Key;
@@ -40,8 +40,11 @@ Fehlen die Secrets, bricht der Workflow sofort mit „Secret ASC_PRIVATE_KEY feh
 Erster vollständiger Lauf: 2026-12-12, Build **0.1.0 (102)** signiert und nach TestFlight hochgeladen
 (Lauf 49029553494, Dauer ca. 2,5 Minuten, Xcode 26.6 / iOS-26.5-SDK).
 
-**Frist:** Laut Upload-Warnung von App Store Connect müssen Uploads ab April 2027 mit dem iOS-27-SDK
-(Xcode 27) gebaut sein. Bis dahin Runner/Xcode-Version im Workflow anheben.
+**iOS 27 (Vorgabe Sebastian, 13.12.2026: die App soll auch für iOS 27 sein):** CI und TestFlight laufen
+seit dem 13.12.2026 auf dem GitHub-Runner `xcode-27` (macOS 27) mit fest gewähltem Xcode 27.2 und dem
+iOS-27-SDK. Die Mindestversion der App bleibt iOS 26.0. Die Simulator-Tests in der CI laufen auf iOS 27.
+Damit ist auch die Frist erfüllt: Laut Upload-Warnung von App Store Connect müssen Uploads ab April 2027
+mit dem iOS-27-SDK gebaut sein. Vorher (bis Build 135) wurde mit `macos-26` und Xcode 26.6 gebaut.
 
 Hinweis zum Schlüssel: Ein Team-Schlüssel gilt für alle Apps des Teams (auch LH2GPX); die Rolle
 lässt sich nachträglich nicht ändern, nur durch einen neuen Schlüssel ersetzen.

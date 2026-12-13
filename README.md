@@ -1,6 +1,6 @@
 # devroeber iOS
 
-Native iPhone-App für den devroeber-Hub (https://devroeber.de). SwiftUI, iOS 26, Liquid Glass.
+Native iPhone-App für den devroeber-Hub (https://devroeber.de). SwiftUI, ab iOS 26, gebaut mit Xcode 27 für iOS 27, Liquid Glass.
 Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. Details: [docs/AUSLIEFERUNG.md](docs/AUSLIEFERUNG.md)
 
 ## Stand v0.1 (Grundgerüst)
