@@ -1,0 +1,23 @@
+# Übergabe von ChatGPT an Claude · 13. Dezember 2026
+
+**ChatGPT (Codex) hat nach dem bisherigen Claude-Stand 447c16a (PR #32) die Arbeiten an U5 und der iOS-Mindestversion übernommen.** Die native Dawarich-Grundlage stammt aus PR #31. Vor dem Fortsetzen bitte den aktuellen Git-Stand sowie die CI-Ergebnisse des jeweiligen Commits prüfen.
+
+## Entscheidungen und Umsetzung
+
+- Der Nutzer hat ausdrücklich iOS 27 als neue Mindestversion gewählt. App, Widget und DevroeberKit verwenden 27.0. Das Manifest behält Swift Tools 6.2 für die Linux-Tests.
+- In GitHub Actions wählen CI und TestFlight über `scripts/select-xcode27.sh` ein stabiles Xcode 27. Nur CI benötigt zusätzlich einen iOS-27-Simulator. Die Bezeichnung `macos-26` steht für das Hostsystem.
+- U5 bleibt eine native, lesende Ansicht. Keine neue Standortaufzeichnung, keine Änderung an Server oder Schlüsselbundformat.
+- `DawarichTrack.swift` lädt über den Client alle Punktseiten, entfernt doppelte IDs und sortiert nach Messzeit. Für die GPS-Schätzung entfallen Verbindungen über 30 Minuten und Sprünge über 1.200 km/h. Diese Schwellen sind Annahmen von ChatGPT. Die Kartendarstellung verdünnt lange Linien. Alle gültigen Punkte bleiben für die Auswertung im Speicher.
+- „Zuletzt“ bezeichnet die letzte gültige Messung des gewählten Zeitraums. „Heute“ und der Kalender verwenden die Gerätezeitzone. 7 und 30 Tage bleiben rollierende Zeiträume.
+- Das Tagesjournal verwendet GET /api/v1/timeline von Dawarich 1.19.0. Aufenthalte und Wege lassen sich aufklappen. Die Detailkarte zeigt Messpunkte im Zeitfenster des Eintrags, begrenzt auf den geladenen Zeitraum. Serverstrecke und lokale GPS-Schätzung können voneinander abweichen. Tage werden vom Server nach Kontozeitzone gruppiert.
+- `TrackMap.swift` enthält Vollbild, Gesamtspur und Zentrierung auf den letzten Punkt. Beim Wechsel des Zeitraums und beim Entfernen des Keys wird der vorherige Ladevorgang abgebrochen.
+
+## Prüfstand bei der lokalen Übergabe
+
+Swift 6.2 unter Linux, 51 Tests in 12 Suites erfolgreich. Sechs neue U5-Tests prüfen 10.001 Punkte, unvollständige und leere Seiten, Lücken und ungültige Koordinaten, Sommerzeit sowie die Auswahl im Journal. Das iOS-Ziel wurde lokal syntaktisch geprüft. SwiftUI, MapKit und Observation benötigen zusätzlich Xcode. Keine persönlichen Standortdaten im Test.
+
+Für die Geräteprüfung Kalender, Vollbild, sehr lange Spuren, schnellen Zeitraumwechsel, unterschiedliche Zeitzonen und tagesübergreifende Besuche testen. Auch einen Ausfall von /timeline bei funktionierendem /points prüfen.
+
+## Auslieferung
+
+Siehe [Auslieferung](docs/AUSLIEFERUNG.md). Der erfolgreiche TestFlight-Lauf für 447c16a lief über GitHub Actions. Ein Push auf main mit Codeänderungen löst den Upload aus. Die Signierung verwendet cloudverwaltete Zertifikate. Xcode Cloud ist laut Projektstand als Alternative vorbereitet. Keine Schlüssel oder Standortdaten in Logs und Übergaben aufnehmen.

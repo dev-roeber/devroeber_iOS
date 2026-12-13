@@ -18,7 +18,7 @@ Stand: 2026-12-12. Gearbeitet wird ohne Mac: GitHub → GitHub Actions → TestF
 
 Läuft bei jedem Push auf `main` (außer reine Doku-Änderungen) und manuell über „Run workflow“:
 
-1. macOS-Runner (`macos-26`) archiviert die App (Release), dabei nur ad hoc signiert (`CODE_SIGN_IDENTITY=-`).
+1. macOS-Runner (`macos-26`) wählt über `scripts/select-xcode27.sh` ein stabiles Xcode 27 mit iOS-27-SDK und archiviert die App (Release), dabei nur ad hoc signiert (`CODE_SIGN_IDENTITY=-`).
    Grund: Automatisches Signieren beim Archivieren legte auf jedem frischen Runner ein neues
    „Apple Development“-Zertifikat an; am 2026-12-13 war Apples Höchstzahl erreicht (Läufe 13/14 gescheitert).
 2. Die echte Signatur (Apple Distribution) setzt der Export über einen App-Store-Connect-API-Key;

@@ -16,7 +16,7 @@ jobs:
     container: swift:6.2
     steps:
       - uses: actions/checkout@v4
-      - name: Core + ToolKit testen
+      - name: Core, ToolKit und Dawarich testen
         working-directory: Packages/DevroeberKit
         run: bash ../../scripts/linux-test.sh
 
@@ -24,12 +24,14 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+      - name: Xcode 27 auswählen
+        run: bash scripts/select-xcode27.sh
       - name: Xcode-Version
         run: xcodebuild -version
       - name: Simulator wählen
         id: sim
         run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS-27-' in k for x in v if x['name'].startswith('iPhone')))")
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
       - name: Bauen und testen (Simulator)
         shell: bash
