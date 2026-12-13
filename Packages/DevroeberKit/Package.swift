@@ -35,9 +35,10 @@ let package = Package(
         .target(name: "ToolUpscaler", dependencies: ["Core", "ToolKit", "DesignSystem", "ToolChrome"]),
         .target(name: "ToolDiktat", dependencies: ["Core", "ToolKit", "DesignSystem", "ToolChrome", "WebTools"]),
         .target(name: "ToolServerMonitor", dependencies: ["Core", "ToolKit", "DesignSystem", "ToolChrome"]),
+        .target(name: "ToolDawarich", dependencies: ["Core", "ToolKit", "DesignSystem", "ToolChrome"]),
         .target(name: "WebTools", dependencies: ["Core", "ToolKit", "DesignSystem", "ToolChrome", "AppleIntelligence"]),
         .target(name: "AppleServices"),
-        .target(name: "AppFeature", dependencies: ["Core", "ToolKit", "DesignSystem", "ToolChrome", "WebTools", "AppleServices", "ToolFilesharing", "ToolYtdl", "ToolUpscaler", "ToolDiktat", "ToolServerMonitor"]),
+        .target(name: "AppFeature", dependencies: ["Core", "ToolKit", "DesignSystem", "ToolChrome", "WebTools", "AppleServices", "ToolFilesharing", "ToolYtdl", "ToolUpscaler", "ToolDiktat", "ToolServerMonitor", "ToolDawarich"]),
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
         .testTarget(name: "ToolKitTests", dependencies: ["ToolKit"]),
         .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"]),
@@ -46,5 +47,6 @@ let package = Package(
         .testTarget(name: "ToolUpscalerTests", dependencies: ["ToolUpscaler"]),
         .testTarget(name: "ToolDiktatTests", dependencies: ["ToolDiktat"]),
         .testTarget(name: "ToolServerMonitorTests", dependencies: ["ToolServerMonitor"]),
+        .testTarget(name: "ToolDawarichTests", dependencies: ["ToolDawarich"]),
     ]
 )

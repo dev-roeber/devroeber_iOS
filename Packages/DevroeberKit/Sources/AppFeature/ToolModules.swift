@@ -5,6 +5,7 @@ import ToolYtdl
 import ToolUpscaler
 import ToolDiktat
 import ToolServerMonitor
+import ToolDawarich
 
 /// Zentrale Liste der Tool-Module. Hier wird ein neues natives Tool eingehängt:
 ///
@@ -22,7 +23,7 @@ public enum ToolModules {
             UpscalerToolFactory(),
             DiktatToolFactory(),
             MonitorToolFactory(),
-            // Geplant: Dawarich (API-Key)
+            DawarichToolFactory(),
             ImmersiveWebToolFactory(toolIDs: ["windows-vm", "firefox"]),
             StatusToolFactory(toolIDs: ["ki-chat", "n8n", "shadowbroker", "browser-runner", "phonebox"]),
         ],
