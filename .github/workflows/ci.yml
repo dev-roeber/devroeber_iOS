@@ -31,17 +31,30 @@ jobs:
       - name: Simulator wählen
         id: sim
         run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS-27-' in k for x in v if x['name'].startswith('iPhone')))")
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS-27-' in k for x in v if x['name'].startswith('iPhone')))")
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
-      - name: Bauen und testen (Simulator)
+      - name: iPhone-Simulator starten
+        timeout-minutes: 4
+        run: xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+      - name: Simulator-Build
+        timeout-minutes: 10
         shell: bash
         run: |
-          xcodebuild test \
+          xcodebuild build-for-testing \
             -project Devroeber.xcodeproj \
             -scheme Devroeber \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:" build.log | head -50; tail -30 build.log; exit 1; }
-          grep -E "Test Suite|Executed|passed|BUILD" build.log | tail -20
+      - name: Tests im gestarteten Simulator
+        timeout-minutes: 7
+        shell: bash
+        run: |
+          xcodebuild test-without-building \
+            -project Devroeber.xcodeproj \
+            -scheme Devroeber \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee tests.log
       - name: Release-Build (wie Archiv für TestFlight, -O, ohne Signierung)
         shell: bash
         run: |
@@ -59,4 +72,5 @@ jobs:
           name: build-log
           path: |
             build.log
+            tests.log
             release.log
