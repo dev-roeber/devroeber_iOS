@@ -5,7 +5,7 @@
 ## Entscheidungen und Umsetzung
 
 - Der Nutzer hat ausdrücklich iOS 27 als neue Mindestversion gewählt. App, Widget und DevroeberKit verwenden 27.0. Das Manifest behält Swift Tools 6.2 für die Linux-Tests.
-- In GitHub Actions wählen CI und TestFlight über `scripts/select-xcode27.sh` ein stabiles Xcode 27. Nur CI benötigt zusätzlich einen iOS-27-Simulator. Die Bezeichnung `macos-26` steht für das Hostsystem.
+- In GitHub Actions wählen CI und TestFlight über `scripts/select-xcode27.sh` ein stabiles Xcode 27. Nur CI benötigt zusätzlich einen iOS-27-Simulator. Der GitHub-Runner `xcode-27` enthält die benötigten SDKs. Der erste CI-Versuch auf `macos-26` scheiterte an fehlendem Xcode 27.
 - U5 bleibt eine native, lesende Ansicht. Keine neue Standortaufzeichnung, keine Änderung an Server oder Schlüsselbundformat.
 - `DawarichTrack.swift` lädt über den Client alle Punktseiten, entfernt doppelte IDs und sortiert nach Messzeit. Für die GPS-Schätzung entfallen Verbindungen über 30 Minuten und Sprünge über 1.200 km/h. Diese Schwellen sind Annahmen von ChatGPT. Die Kartendarstellung verdünnt lange Linien. Alle gültigen Punkte bleiben für die Auswertung im Speicher.
 - „Zuletzt“ bezeichnet die letzte gültige Messung des gewählten Zeitraums. „Heute“ und der Kalender verwenden die Gerätezeitzone. 7 und 30 Tage bleiben rollierende Zeiträume.
