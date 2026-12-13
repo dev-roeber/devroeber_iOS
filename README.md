@@ -10,7 +10,9 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 - Tool-Liste live aus `GET /api/tools` (rollengefiltert), Live-Status aus `GET /api/tools/health`.
 - Native Tool-Oberflächen (Sebastians Vorgabe 2026-12-12: keine übernommene WebUI): **Filesharing** nativ
   (Tabs Senden · Empfangen · Postfach wie im Design 5.8: Download-Links, Empfangslinks, empfangene Dateien, Upload in 8-MiB-Stücken) und **ytdl** nativ (Audio/Video,
-  Qualität, Playlist, Live-Fortschritt per WebSocket, fertige Dateien teilen) und **Upscaler** nativ (GPU-PC-Status
+  Qualität, Playlist, Live-Fortschritt per WebSocket, fertige Dateien teilen, Datei-Browser über `/ytdl/api/files`
+  für StorageBox/Downloads/Uploads mit gestreamtem Laden und Teilen, Cookie-Ablauf für Admins aus
+  `/ytdl/api/cookies/status`) und **Upscaler** nativ (GPU-PC-Status
   mit Last/VRAM/Temperatur, Foto/Video aus Mediathek oder Dateien, 2×/4×, Modus, Modell, Gesichter, Format/Codec,
   Vorher/Nachher-Vorschau, Pause/Neustart/Löschen, Ergebnis sichern; Fortschritt per Abfrage alle 2 s, der Dienst
   hat keinen WebSocket; HEIC wird vor dem Upload in JPEG umgewandelt) und **Diktat** nativ (Live-Diktat übers

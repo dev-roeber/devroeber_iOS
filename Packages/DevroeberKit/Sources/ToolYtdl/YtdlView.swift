@@ -17,6 +17,7 @@ struct YtdlView: View {
     @State private var playlist = false
     @State private var isStarting = false
     @State private var shareFile: SharedFile?
+    @State private var cookieSummary: String?
     @FocusState private var urlFocused: Bool
     @Environment(\.designTokens) private var tokens
     @Environment(\.scenePhase) private var scenePhase
@@ -57,6 +58,12 @@ struct YtdlView: View {
                     }
                 }
         } actions: {
+            NavigationLink {
+                YtdlFilesView(api: context.api)
+            } label: {
+                Label("Dateien", systemImage: "folder").labelStyle(.titleOnly)
+            }
+            .buttonStyle(.glass)
             Button(action: start) {
                 Group {
                     if isStarting { ProgressView() } else { Label("Herunterladen", systemImage: "arrow.down.circle") }
@@ -70,6 +77,7 @@ struct YtdlView: View {
         .task {
             await model.reload()
             model.startLive()
+            await loadCookieStatus()
         }
         .onDisappear { model.stopLive() }
         .onChange(of: scenePhase) { _, phase in
@@ -85,6 +93,15 @@ struct YtdlView: View {
         guard model.loadedOnce else { return [] }
         let active = model.runs.filter(\.isActive).count
         return ["\(active) läuft", "\(model.runs.count) Läufe", model.isLive ? "WS live" : "abgefragt"]
+            + (cookieSummary.map { [$0] } ?? [])
+    }
+
+    /// Cookie-Status laut Design 4.1 („Cookies ok“); nur Admins bekommen ihn vom Dienst.
+    private func loadCookieStatus() async {
+        guard let status = try? await context.api.send(YtdlFilesAPI.cookieStatus) else { return }
+        guard status.platforms.values.contains(where: { $0.expiresOn != nil }) else { return }
+        let expired = status.platforms.filter { YtdlFilesAPI.isExpired($0.value.expiresOn) == true }.map(\.key).sorted()
+        cookieSummary = expired.isEmpty ? "Cookies ok" : "Cookies abgelaufen: " + expired.joined(separator: ", ")
     }
 
     private var newJobCard: some View {
@@ -235,12 +252,12 @@ private struct JobRow: View {
     }
 }
 
-private struct SharedFile: Identifiable {
+struct SharedFile: Identifiable {
     let id = UUID()
     let url: URL
 }
 
-private struct ActivitySheet: UIViewControllerRepresentable {
+struct ActivitySheet: UIViewControllerRepresentable {
     let items: [Any]
     func makeUIViewController(context: Context) -> UIActivityViewController {
         UIActivityViewController(activityItems: items, applicationActivities: nil)
