@@ -42,7 +42,8 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   führt keinen Verlauf, leere Felder heißen „keine Daten“.
 - Profil im Design (6.1: Verbindung mit Tailnet-Zustand, Darstellung nach iOS-Bedienungshilfen, Mitteilungen
   ab v0.3, lokale Messwerte löschen), Ereignisse (von der App beobachtete Zustandswechsel mit Filter Alle/Warnungen, der Server führt kein Protokoll),
-  Querformat mit 58 pt Rand.
+  Querformat mit 58 pt Rand; Tool-Seiten im Querformat zweispaltig wie Design 8.7/8.8 (links Kopf, Signalweg,
+  Telemetrie, rechts der Inhalt).
 - Widget-Erweiterung (Design 7): Status-Widget im Schaltwerk-Stil (klein mit Ring aktiver Tools; mittel mit
   Mini-Platine, je Tool ein Bauteil mit echter Nummer und Zustands-LED; Sperrbildschirm rund, rechteckig und
   einzeilig) mit „Alles im Fluss“ bzw. Zahl gestörter Tools und deren Bauteilen aus `/api/tools/health`, Aktualisierung etwa alle 15 Minuten (iOS

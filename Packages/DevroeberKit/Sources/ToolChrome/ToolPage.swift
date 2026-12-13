@@ -48,26 +48,12 @@ public struct ToolPage<Content: View, Actions: View>: View {
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: tokens.spacing.l) {
-                ToolPageHead(descriptor: descriptor, taglines: taglines, status: resolvedStatus)
-                if let path = descriptor.wiring?.path {
-                    SurfaceCard(padding: tokens.spacing.m) {
-                        SignalPathView(hops: path, active: resolvedStatus.level == .online)
-                    }
-                }
-                if control.loadedOnce && descriptor.adminOnly && !control.isAdmin {
-                    AdminOnlyCard(descriptor: descriptor)
-                } else if let health = control.health, health.level == .offline, !health.isStopped {
-                    ServiceDownCard(descriptor: descriptor, health: health) {
-                        Task { await control.refresh() }
-                    }
-                }
-                content
-                TelemetryCard(series: context.telemetry.series(for: descriptor.healthName), note: telemetryNote)
+        Group {
+            if verticalSizeClass == .compact {
+                landscape
+            } else {
+                portrait
             }
-            .padding(.horizontal, verticalSizeClass == .compact ? tokens.spacing.pageLandscape : tokens.spacing.page)
-            .padding(.bottom, tokens.spacing.xxl)
         }
         .background(SchaltwerkBackground().ignoresSafeArea())
         .navigationTitle(descriptor.title)
@@ -104,6 +90,73 @@ public struct ToolPage<Content: View, Actions: View>: View {
                 await control.refresh()
             }
         }
+    }
+
+    /// Hochformat: alles untereinander.
+    private var portrait: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: tokens.spacing.l) {
+                head
+                signalPath
+                notices
+                content
+                telemetry
+            }
+            .padding(.horizontal, tokens.spacing.page)
+            .padding(.bottom, tokens.spacing.xxl)
+        }
+    }
+
+    /// Querformat (Design 8.7/8.8): links Kopf, Signalweg und Telemetrie, rechts der Inhalt; beide Spalten scrollen
+    /// für sich. 58 pt Rand für Dynamic Island und Rundung.
+    private var landscape: some View {
+        HStack(alignment: .top, spacing: tokens.spacing.l) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: tokens.spacing.l) {
+                    head
+                    signalPath
+                    telemetry
+                }
+                .padding(.bottom, tokens.spacing.xxl)
+            }
+            .frame(width: 300)
+            ScrollView {
+                VStack(alignment: .leading, spacing: tokens.spacing.l) {
+                    notices
+                    content
+                }
+                .padding(.bottom, tokens.spacing.xxl)
+            }
+        }
+        .padding(.horizontal, tokens.spacing.pageLandscape)
+    }
+
+    private var head: some View {
+        ToolPageHead(descriptor: descriptor, taglines: taglines, status: resolvedStatus)
+    }
+
+    @ViewBuilder
+    private var signalPath: some View {
+        if let path = descriptor.wiring?.path {
+            SurfaceCard(padding: tokens.spacing.m) {
+                SignalPathView(hops: path, active: resolvedStatus.level == .online)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var notices: some View {
+        if control.loadedOnce && descriptor.adminOnly && !control.isAdmin {
+            AdminOnlyCard(descriptor: descriptor)
+        } else if let health = control.health, health.level == .offline, !health.isStopped {
+            ServiceDownCard(descriptor: descriptor, health: health) {
+                Task { await control.refresh() }
+            }
+        }
+    }
+
+    private var telemetry: some View {
+        TelemetryCard(series: context.telemetry.series(for: descriptor.healthName), note: telemetryNote)
     }
 
     private var isDown: Bool {
