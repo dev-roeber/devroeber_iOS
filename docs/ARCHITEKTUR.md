@@ -60,6 +60,20 @@ Freigegeben am 2026-12-12 (Canvas-Version 1797115758-14f1, Übergabe in den Proj
   `POST /ytdl/api/jobs`, wahlweise nur Audio). Beide auch in der Kurzbefehle-App und
   über das Teilen-Menü nutzbar.
 
+## Widgets und Live-Aktivität
+
+- Target `DevroeberWidgets` (App-Erweiterung, Bundle-ID `de.roeber.devroeber.widgets`, Ordner `Widgets/`), in die
+  App eingebettet. Hängt nur am Paketprodukt `Core`.
+- Datenweg: Das Widget meldet sich selbst am Hub an. App und Widget teilen dafür die Schlüsselbund-Gruppe
+  `XAGR3K7XDJ.de.roeber.devroeber.shared` (Entitlement `keychain-access-groups`, braucht keine Portal-Capability
+  und keine App Group). `KeychainCredentialStore` liest zuerst die Gruppe und kopiert einen alten Eintrag ohne
+  Gruppe beim ersten Lesen dorthin.
+- Status-Widget: `StatusSnapshot` (Core/WidgetSupport.swift) zählt Tools aus `/api/tools/health`; beendete Tools
+  zählen nicht als gestört. Zeitleiste mit nächster Aktualisierung nach 15 Minuten.
+- Live-Aktivität: `YtdlActivityAttributes` (Core) und `ToolYtdl/YtdlLiveActivity.swift`. Startet bei einem aktiven
+  Lauf, aktualisiert bei jedem `job_update` bzw. Neuladen, endet mit „fertig“ und verschwindet 15 Minuten später.
+  Ohne Push-Server läuft die Aktualisierung nur, solange die App aktiv ist.
+
 ## Tailnet-Tools
 
 Server Monitor, Windows-VM, Firefox, n8n u. a. sind nur im Tailnet erreichbar. Auf dem iPhone

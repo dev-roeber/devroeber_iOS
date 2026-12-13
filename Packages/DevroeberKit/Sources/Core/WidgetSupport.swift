@@ -1,0 +1,60 @@
+import Foundation
+
+/// Gesamtzustand für Widgets (Design 7.1 „Schaltwerk · Alles im Fluss · 11/13“), berechnet aus `/api/tools/health`.
+public struct StatusSnapshot: Sendable, Equatable {
+    public var online: Int
+    public var total: Int
+    public var problems: [String]
+    public var date: Date
+
+    public init(online: Int, total: Int, problems: [String], date: Date) {
+        self.online = online
+        self.total = total
+        self.problems = problems
+        self.date = date
+    }
+
+    /// Bewusst beendete Tools zählen nicht als Problem und nicht als aktiv.
+    public init(health: [ToolHealth], date: Date = Date()) {
+        let counted = health.filter { !$0.isStopped }
+        online = counted.filter { $0.level == .online }.count
+        total = counted.count
+        problems = counted.filter { $0.level == .offline || $0.level == .degraded }.map { $0.label ?? $0.name }
+        self.date = date
+    }
+
+    /// Kopfzeile wie im Design.
+    public var headline: String {
+        if total == 0 { return "keine Daten" }
+        return problems.isEmpty ? "Alles im Fluss" : "\(problems.count) gestört"
+    }
+}
+
+#if canImport(ActivityKit)
+import ActivityKit
+
+/// Live-Aktivität für einen laufenden ytdl-Auftrag (Design 7.2).
+public struct YtdlActivityAttributes: ActivityAttributes {
+    public struct ContentState: Codable, Hashable, Sendable {
+        public var title: String
+        public var percent: Double?
+        public var speed: String?
+        public var eta: String?
+        public var finished: Bool
+
+        public init(title: String, percent: Double?, speed: String?, eta: String?, finished: Bool) {
+            self.title = title
+            self.percent = percent
+            self.speed = speed
+            self.eta = eta
+            self.finished = finished
+        }
+    }
+
+    public var runID: String
+
+    public init(runID: String) {
+        self.runID = runID
+    }
+}
+#endif

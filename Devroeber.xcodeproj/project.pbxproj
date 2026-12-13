@@ -8,7 +8,33 @@
 
 /* Begin PBXBuildFile section */
 		D0E1A0010000000000000001 /* AppFeature in Frameworks */ = {isa = PBXBuildFile; productRef = D0E1A0010000000000000020 /* AppFeature */; };
+		D0E1A0010000000000000032 /* Core in Frameworks */ = {isa = PBXBuildFile; productRef = D0E1A001000000000000003E /* Core */; };
+		D0E1A0010000000000000033 /* DevroeberWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D0E1A0010000000000000030 /* DevroeberWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D0E1A0010000000000000035 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D0E1A001000000000000000F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D0E1A0010000000000000037;
+			remoteInfo = DevroeberWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		D0E1A0010000000000000034 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				D0E1A0010000000000000033 /* DevroeberWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		D0E1A0010000000000000002 /* Devroeber.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Devroeber.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -16,12 +42,18 @@
 		D0E1A0010000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		D0E1A0010000000000000005 /* DevroeberKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = DevroeberKit; sourceTree = "<group>"; };
 		D0E1A0010000000000000016 /* Devroeber.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Devroeber.entitlements; sourceTree = "<group>"; };
+		D0E1A0010000000000000030 /* DevroeberWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DevroeberWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		D0E1A0010000000000000006 /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = App;
+			sourceTree = "<group>";
+		};
+		D0E1A0010000000000000031 /* Widgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Widgets;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -35,6 +67,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D0E1A0010000000000000039 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D0E1A0010000000000000032 /* Core in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -42,6 +82,7 @@
 			isa = PBXGroup;
 			children = (
 				D0E1A0010000000000000006 /* App */,
+				D0E1A0010000000000000031 /* Widgets */,
 				D0E1A0010000000000000009 /* Config */,
 				D0E1A001000000000000000A /* Packages */,
 				D0E1A001000000000000000B /* Products */,
@@ -70,6 +111,7 @@
 			isa = PBXGroup;
 			children = (
 				D0E1A0010000000000000002 /* Devroeber.app */,
+				D0E1A0010000000000000030 /* DevroeberWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -84,10 +126,12 @@
 				D0E1A001000000000000000D /* Sources */,
 				D0E1A0010000000000000007 /* Frameworks */,
 				D0E1A001000000000000000E /* Resources */,
+				D0E1A0010000000000000034 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				D0E1A0010000000000000036 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				D0E1A0010000000000000006 /* App */,
@@ -100,6 +144,29 @@
 			productReference = D0E1A0010000000000000002 /* Devroeber.app */;
 			productType = "com.apple.product-type.application";
 		};
+		D0E1A0010000000000000037 /* DevroeberWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D0E1A001000000000000003B /* Build configuration list for PBXNativeTarget "DevroeberWidgets" */;
+			buildPhases = (
+				D0E1A0010000000000000038 /* Sources */,
+				D0E1A0010000000000000039 /* Frameworks */,
+				D0E1A001000000000000003A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D0E1A0010000000000000031 /* Widgets */,
+			);
+			name = DevroeberWidgets;
+			packageProductDependencies = (
+				D0E1A001000000000000003E /* Core */,
+			);
+			productName = DevroeberWidgets;
+			productReference = D0E1A0010000000000000030 /* DevroeberWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -111,6 +178,9 @@
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					D0E1A001000000000000000C = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					D0E1A0010000000000000037 = {
 						CreatedOnToolsVersion = 26.0;
 					};
 				};
@@ -134,12 +204,20 @@
 			projectRoot = "";
 			targets = (
 				D0E1A001000000000000000C /* Devroeber */,
+				D0E1A0010000000000000037 /* DevroeberWidgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		D0E1A001000000000000000E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D0E1A001000000000000003A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -156,7 +234,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D0E1A0010000000000000038 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D0E1A0010000000000000036 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D0E1A0010000000000000037 /* DevroeberWidgets */;
+			targetProxy = D0E1A0010000000000000035 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		D0E1A0010000000000000012 /* Debug */ = {
@@ -231,6 +324,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Für Tools, die Fotos oder Videos aufnehmen, z. B. zum Hochladen.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Für das Live-Diktat.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -268,6 +362,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Für Tools, die Fotos oder Videos aufnehmen, z. B. zum Hochladen.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Für das Live-Diktat.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -282,6 +377,58 @@
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		D0E1A001000000000000003C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D0E1A0010000000000000003 /* Shared.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = XAGR3K7XDJ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = devroeber;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = de.roeber.devroeber.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		D0E1A001000000000000003D /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D0E1A0010000000000000003 /* Shared.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = XAGR3K7XDJ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = devroeber;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = de.roeber.devroeber.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -309,6 +456,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		D0E1A001000000000000003B /* Build configuration list for PBXNativeTarget "DevroeberWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D0E1A001000000000000003C /* Debug */,
+				D0E1A001000000000000003D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -322,6 +478,10 @@
 		D0E1A0010000000000000020 /* AppFeature */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = AppFeature;
+		};
+		D0E1A001000000000000003E /* Core */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Core;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

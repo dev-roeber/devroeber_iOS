@@ -38,12 +38,19 @@ public final class InMemoryCredentialStore: CredentialStore, @unchecked Sendable
 public struct KeychainCredentialStore: CredentialStore {
     public struct KeychainError: Error, Sendable { public let status: OSStatus }
 
+    /// Gemeinsame Schlüsselbund-Gruppe von App und Widget-Erweiterung (Entitlement `keychain-access-groups`).
+    public static let sharedAccessGroup = "XAGR3K7XDJ.de.roeber.devroeber.shared"
+
     private let service: String
     private let account: String
+    private let accessGroup: String?
 
-    public init(environment: ServerEnvironment, service: String = "de.devroeber.app.credentials") {
+    /// - Parameter accessGroup: Gruppe, in die gespeichert wird (App und Widget teilen sie). `nil` = Standardgruppe.
+    public init(environment: ServerEnvironment, service: String = "de.devroeber.app.credentials",
+                accessGroup: String? = nil) {
         self.service = service
         self.account = environment.host
+        self.accessGroup = accessGroup
     }
 
     private var baseQuery: [String: Any] {
@@ -54,8 +61,22 @@ public struct KeychainCredentialStore: CredentialStore {
         ]
     }
 
-    public func load() throws -> Credentials? {
+    private var groupQuery: [String: Any] {
         var query = baseQuery
+        if let accessGroup { query[kSecAttrAccessGroup as String] = accessGroup }
+        return query
+    }
+
+    public func load() throws -> Credentials? {
+        if let found = try read(groupQuery) { return found }
+        // Ältere Einträge liegen in der Standardgruppe der App: einmalig in die gemeinsame Gruppe kopieren.
+        guard accessGroup != nil, let legacy = try read(baseQuery) else { return nil }
+        try? save(legacy)
+        return legacy
+    }
+
+    private func read(_ base: [String: Any]) throws -> Credentials? {
+        var query = base
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
@@ -71,9 +92,9 @@ public struct KeychainCredentialStore: CredentialStore {
             kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
         ]
-        let status = SecItemUpdate(baseQuery as CFDictionary, attributes as CFDictionary)
+        let status = SecItemUpdate(groupQuery as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound {
-            let addStatus = SecItemAdd(baseQuery.merging(attributes) { $1 } as CFDictionary, nil)
+            let addStatus = SecItemAdd(groupQuery.merging(attributes) { $1 } as CFDictionary, nil)
             guard addStatus == errSecSuccess else { throw KeychainError(status: addStatus) }
         } else if status != errSecSuccess {
             throw KeychainError(status: status)

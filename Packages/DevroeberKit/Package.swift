@@ -18,6 +18,8 @@ let package = Package(
     platforms: [.iOS(.v26)],
     products: [
         .library(name: "AppFeature", targets: ["AppFeature"]),
+        // Für die Widget-Erweiterung: nur API-Client und Modelle, ohne UI-Schichten.
+        .library(name: "Core", targets: ["Core"]),
     ],
     targets: [
         .target(name: "Core"),

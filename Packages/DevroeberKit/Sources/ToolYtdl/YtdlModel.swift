@@ -14,6 +14,7 @@ public final class YtdlModel {
     let api: APIClient
     @ObservationIgnored private var socketTask: URLSessionWebSocketTask?
     @ObservationIgnored private var pollTask: Task<Void, Never>?
+    @ObservationIgnored private let liveActivity = YtdlLiveActivity()
 
     public init(api: APIClient) {
         self.api = api
@@ -27,6 +28,7 @@ public final class YtdlModel {
                 return
             }
             runs = YtdlRun.list(from: data)
+            liveActivity.sync(runs)
             errorText = nil
         } catch {
             errorText = error.localizedDescription
@@ -138,6 +140,7 @@ public final class YtdlModel {
         } else {
             runs.insert(run, at: 0)
         }
+        liveActivity.sync(runs)
     }
 
     private func startPolling() {
