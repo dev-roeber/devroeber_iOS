@@ -32,7 +32,11 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 - KI-Chat, n8n, Shadowbroker, Browser Runner und PhoneBox: native Status- und Steuerseite (Zustand, Antwortzeit,
   HTTP-Status, Signalweg, Steuerung für Admins, soweit das Dashboard sie kennt; PhoneBox hat keine). Die
   Weboberfläche öffnet nur auf Wunsch („Weboberfläche öffnen“). Beendete Tools zeigt die App grau statt grün.
-  Dawarich öffnet vorerst noch als Web-Modul (eigene Anmeldung, natives Modul mit API-Key folgt).
+- Dawarich nativ, nur Anzeige: Spur von heute, 7 oder 30 Tagen auf der Karte (Start, letzter Punkt), Strecke,
+  Punktzahl, letzter Punkt mit Ort/Genauigkeit/Akku, Statistik gesamt und km je Monat im laufenden Jahr. Zugriff
+  über den persönlichen Dawarich-API-Key (Bearer, `https://dawarich.devroeber.de/api/v1/points|stats`, geprüft
+  gegen Dawarich 1.19.0); der Key wird einmal in der App eingetragen und liegt nur im Schlüsselbund des Geräts.
+  Höchstens 10 000 Punkte je Zeitraum. Die App sendet keine Standorte.
 - Design „Schaltwerk“ (dunkel, Liquid Glass auf der Steuerebene): Tabs Schaltwerk · Einschübe · Fluss · Suche
   (Suche wie 2.4 mit Bereichen Netze, Tools, Ereignisse, Aktionen; Netze = Abschnitte der Signalwege),
   Profil/Einstellungen als Sheet, Zustände Laden, Offline (letzter Stand), Sitzung abgelaufen, Tailnet getrennt,
@@ -82,6 +86,7 @@ Packages/DevroeberKit/     gesamte Logik als Swift Package
   ToolYtdl      natives ytdl (API: /ytdl/api/jobs, WS /ytdl/ws)
   ToolUpscaler  nativer Upscaler (API: /upscaler/api/uploads|jobs|gpu|pc/status)
   ToolServerMonitor nativer Server Monitor (API: Tailnet :8452 /server/api/v1/*)
+  ToolDawarich       natives Dawarich (nur Anzeige, API-Key im Schlüsselbund)
   ToolDiktat    natives Diktat (API: /diktat/api/upload|jobs|dictations, WS /diktat/ws/live)
   ToolKit       ToolModule-Protokoll, Factory, Registry, Tool-Katalog, Verdrahtung je Tool
   ToolChrome    Rahmen jeder Tool-Seite (Kopf, Signalweg, Telemetrie, Aktionsleiste), Dienststeuerung
