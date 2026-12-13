@@ -1,0 +1,248 @@
+#if canImport(SwiftUI) && os(iOS)
+import SwiftUI
+import Charts
+import Core
+import ToolKit
+import DesignSystem
+
+/// Native Server-Monitor-Seite (U11): Last, Speicher, Netz, Verlauf seit Öffnen, Dienste, Container,
+/// Prozesse, Schnittstellen, Datenträger. Nur lesend; das Terminal ist noch nicht eingebaut.
+struct MonitorView: View {
+    let descriptor: ToolDescriptor
+    @State private var model: MonitorModel
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.scenePhase) private var scenePhase
+
+    init(descriptor: ToolDescriptor, context: ToolContext) {
+        self.descriptor = descriptor
+        _model = State(initialValue: MonitorModel(api: context.api, toolURL: descriptor.url))
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: tokens.spacing.l) {
+                PageHeader(kicker: "\(descriptor.part) · server monitor · \(descriptor.wiring?.port ?? "")",
+                           title: model.summary?.host ?? "Server Monitor", subtitle: subtitle)
+                if let failure = model.failure {
+                    problem(failure.errorDescription ?? "Fehler", tailnet: failure == .needsTailnet || {
+                        if case .unreachable = failure { return true } else { return false }
+                    }())
+                } else if let other = model.otherError {
+                    problem(other, tailnet: false)
+                }
+                if let summary = model.summary {
+                    overview(summary)
+                    historyCard
+                    Picker("Bereich", selection: $model.section) {
+                        ForEach(MonitorModel.Section.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .onChange(of: model.section) { Task { await model.refreshSection() } }
+                    sectionContent(summary)
+                } else if model.failure == nil {
+                    ProgressView().frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.horizontal, verticalSizeClass == .compact ? tokens.spacing.pageLandscape : tokens.spacing.page)
+            .padding(.bottom, 120)
+        }
+        .background(SchaltwerkBackground().ignoresSafeArea())
+        .navigationTitle("Server Monitor")
+        .toolbarTitleDisplayMode(.inline)
+        .refreshable { await model.refreshAll() }
+        .task { model.start() }
+        .onDisappear { model.stop() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { model.start() } else { model.stop() }
+        }
+    }
+
+    private var subtitle: String {
+        guard let s = model.summary else { return "Tailnet · nur Admin" }
+        return [s.kernel.map { "Kernel \($0)" }, s.uptimeSeconds.map { "läuft seit \(Self.duration($0))" }]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func problem(_ text: String, tailnet: Bool) -> some View {
+        SurfaceCard(padding: tokens.spacing.m) {
+            Label(text, systemImage: tailnet ? "network.slash" : "exclamationmark.triangle.fill")
+                .font(tokens.typography.caption)
+                .foregroundStyle(tokens.palette.coral)
+        }
+    }
+
+    private func overview(_ s: MonitorAPI.Summary) -> some View {
+        SurfaceCard {
+            VStack(alignment: .leading, spacing: tokens.spacing.m) {
+                HStack(alignment: .top) {
+                    Metric("\(Int(s.cpu.percent.rounded())) %", label: "CPU · \(s.cpu.cores ?? 0) Kerne",
+                           color: color(s.cpu.percent), large: true)
+                    Spacer()
+                    Metric("\(Int(s.memory.percent.rounded())) %", label: "RAM · \(Self.bytes(s.memory.total))",
+                           color: color(s.memory.percent), large: true)
+                }
+                if let cores = s.cpu.perCore, !cores.isEmpty {
+                    HStack(alignment: .bottom, spacing: 2) {
+                        ForEach(Array(cores.enumerated()), id: \.offset) { _, value in
+                            RoundedRectangle(cornerRadius: 1.5)
+                                .fill(color(value))
+                                .frame(height: max(2, 28 * value / 100))
+                                .frame(maxWidth: .infinity, maxHeight: 28, alignment: .bottom)
+                        }
+                    }
+                    .frame(height: 28)
+                    .accessibilityLabel("Last je Kern")
+                }
+                HStack(alignment: .top) {
+                    Metric(String(format: "%.2f", s.load.one), label: "Load 1m")
+                    Spacer()
+                    Metric(String(format: "%.2f", s.load.fifteen), label: "Load 15m")
+                    Spacer()
+                    Metric(s.cpu.temperatureC.map { "\(Int($0)) °C" } ?? "–", label: "Temp")
+                    Spacer()
+                    Metric(model.rxRate.map { Self.bytes($0) + "/s" } ?? "–", label: "Netz ↓")
+                    Spacer()
+                    Metric(model.txRate.map { Self.bytes($0) + "/s" } ?? "–", label: "Netz ↑")
+                }
+                if let total = s.memory.swapTotal, total > 0 {
+                    Text("Swap \(Self.bytes(s.memory.swapUsed ?? 0)) / \(Self.bytes(total))")
+                        .font(tokens.typography.meta).foregroundStyle(tokens.palette.textMuted)
+                }
+            }
+        }
+    }
+
+    private var historyCard: some View {
+        SurfaceCard(padding: tokens.spacing.m) {
+            VStack(alignment: .leading, spacing: tokens.spacing.s) {
+                Kicker("Verlauf seit Öffnen · CPU / RAM")
+                if model.history.count < 2 {
+                    Text("Sammle Messwerte …").font(tokens.typography.meta).foregroundStyle(tokens.palette.textMuted)
+                } else {
+                    Chart(model.history) { sample in
+                        LineMark(x: .value("Zeit", sample.time), y: .value("%", sample.cpu), series: .value("Wert", "CPU"))
+                            .foregroundStyle(tokens.palette.cyan)
+                        LineMark(x: .value("Zeit", sample.time), y: .value("%", sample.memory), series: .value("Wert", "RAM"))
+                            .foregroundStyle(tokens.palette.gold)
+                    }
+                    .chartYScale(domain: 0...100)
+                    .chartXAxis(.hidden)
+                    .frame(height: 90)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func sectionContent(_ s: MonitorAPI.Summary) -> some View {
+        switch model.section {
+        case .services:
+            let failed = model.services.filter(\.isFailed).count
+            Kicker("\(model.services.count) Dienste · \(failed) fehlgeschlagen")
+            listCard(model.services) { service in
+                row(level: service.isFailed ? .offline : service.isActive ? .online : .unknown,
+                    title: service.unit.replacingOccurrences(of: ".service", with: ""),
+                    detail: service.description, trailing: service.sub ?? service.active)
+            }
+        case .containers:
+            Kicker("\(model.containers.filter(\.isRunning).count)/\(model.containers.count) Container laufen")
+            listCard(model.containers) { container in
+                row(level: container.isRunning ? .online : .offline, title: container.name,
+                    detail: container.image, trailing: container.status ?? container.state ?? "")
+            }
+        case .processes:
+            Picker("Sortierung", selection: $model.processSort) {
+                Text("CPU").tag("cpu")
+                Text("RAM").tag("memory")
+            }
+            .pickerStyle(.segmented)
+            .onChange(of: model.processSort) { Task { await model.refreshSection() } }
+            listCard(model.processes) { process in
+                row(level: nil, title: process.name, detail: "\(process.pid) · \(process.user ?? "?")",
+                    trailing: String(format: "%.1f %% · %.1f %%", process.cpuPercent, process.memoryPercent))
+            }
+        case .network:
+            listCard(model.interfaces) { iface in
+                row(level: iface.up ? .online : .offline, title: iface.name,
+                    detail: (iface.addresses ?? []).joined(separator: ", "),
+                    trailing: "↓ \(Self.bytes(iface.rxBytes)) ↑ \(Self.bytes(iface.txBytes))")
+            }
+        case .disks:
+            listCard(s.mounts ?? []) { mount in
+                VStack(alignment: .leading, spacing: tokens.spacing.xs) {
+                    HStack {
+                        Text(mount.mountpoint).font(tokens.typography.caption.weight(.semibold))
+                        Spacer()
+                        Text("\(Self.bytes(mount.used)) / \(Self.bytes(mount.total))")
+                            .font(tokens.typography.meta).monospacedDigit().foregroundStyle(tokens.palette.textMuted)
+                    }
+                    ProgressView(value: min(max(mount.percent / 100, 0), 1)).tint(color(mount.percent))
+                    Text([mount.device, mount.filesystem].compactMap { $0 }.joined(separator: " · "))
+                        .font(tokens.typography.meta).foregroundStyle(tokens.palette.textMuted)
+                }
+            }
+        }
+    }
+
+    private func listCard<Item: Identifiable, Row: View>(_ items: [Item], @ViewBuilder row: @escaping (Item) -> Row) -> some View {
+        SurfaceCard(padding: tokens.spacing.m) {
+            if items.isEmpty {
+                Text("Keine Daten.").font(tokens.typography.meta).foregroundStyle(tokens.palette.textMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                LazyVStack(alignment: .leading, spacing: tokens.spacing.s) {
+                    ForEach(items) { item in
+                        row(item)
+                        Divider().opacity(0.3)
+                    }
+                }
+            }
+        }
+    }
+
+    private func row(level: StatusLevel?, title: String, detail: String?, trailing: String) -> some View {
+        HStack(spacing: tokens.spacing.s) {
+            if let level { StatusDot(level) }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(tokens.typography.caption).foregroundStyle(tokens.palette.text).lineLimit(1)
+                if let detail, !detail.isEmpty {
+                    Text(detail).font(tokens.typography.meta).foregroundStyle(tokens.palette.textMuted).lineLimit(1)
+                }
+            }
+            Spacer(minLength: tokens.spacing.s)
+            Text(trailing).font(tokens.typography.meta).foregroundStyle(tokens.palette.textSecondary)
+                .monospacedDigit().lineLimit(1)
+        }
+    }
+
+    private func color(_ percent: Double) -> Color {
+        percent >= 90 ? tokens.palette.coral : percent >= 70 ? tokens.palette.amber : tokens.palette.mint
+    }
+
+    static func bytes(_ value: Double) -> String {
+        ByteCountFormatter.string(fromByteCount: Int64(value), countStyle: .binary)
+    }
+
+    static func duration(_ seconds: Double) -> String {
+        let days = Int(seconds) / 86_400
+        let hours = (Int(seconds) % 86_400) / 3_600
+        return days > 0 ? "\(days) d \(hours) h" : "\(hours) h \((Int(seconds) % 3_600) / 60) min"
+    }
+}
+
+/// Nativer Server Monitor statt Web-Oberfläche.
+public struct MonitorToolFactory: ToolModuleFactory {
+    public let name = "server-monitor"
+    public init() {}
+    public func canHandle(_ descriptor: ToolDescriptor) -> Bool { descriptor.id == "server-monitor" }
+    public func makeModule(for descriptor: ToolDescriptor) -> any ToolModule { MonitorModule(descriptor: descriptor) }
+}
+
+struct MonitorModule: ToolModule {
+    let descriptor: ToolDescriptor
+    @MainActor func makeRootView(context: ToolContext) -> AnyView {
+        AnyView(MonitorView(descriptor: descriptor, context: context))
+    }
+}
+#endif
