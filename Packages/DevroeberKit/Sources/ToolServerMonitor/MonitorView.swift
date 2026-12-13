@@ -4,26 +4,26 @@ import Charts
 import Core
 import ToolKit
 import DesignSystem
+import ToolChrome
 
 /// Native Server-Monitor-Seite (U11): Last, Speicher, Netz, Verlauf seit Öffnen, Dienste, Container,
 /// Prozesse, Schnittstellen, Datenträger. Nur lesend; das Terminal ist noch nicht eingebaut.
 struct MonitorView: View {
     let descriptor: ToolDescriptor
+    let context: ToolContext
     @State private var model: MonitorModel
     @Environment(\.designTokens) private var tokens
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
 
     init(descriptor: ToolDescriptor, context: ToolContext) {
         self.descriptor = descriptor
+        self.context = context
         _model = State(initialValue: MonitorModel(api: context.api, toolURL: descriptor.url))
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: tokens.spacing.l) {
-                PageHeader(kicker: "\(descriptor.part) · server monitor · \(descriptor.wiring?.port ?? "")",
-                           title: model.summary?.host ?? "Server Monitor", subtitle: subtitle)
+        ToolPage(descriptor: descriptor, context: context, taglines: taglines, status: pageStatus,
+                 telemetryNote: model.services.isEmpty ? nil : "\(model.services.count) Dienste") {
                 if let failure = model.failure {
                     problem(failure.errorDescription ?? "Fehler", tailnet: failure == .needsTailnet || {
                         if case .unreachable = failure { return true } else { return false }
@@ -43,13 +43,20 @@ struct MonitorView: View {
                 } else if model.failure == nil {
                     ProgressView().frame(maxWidth: .infinity)
                 }
+        } actions: {
+            ToolActionButton("Prozesse", systemImage: "cpu") {
+                model.section = .processes
+                Task { await model.refreshSection() }
             }
-            .padding(.horizontal, verticalSizeClass == .compact ? tokens.spacing.pageLandscape : tokens.spacing.page)
-            .padding(.bottom, 120)
+            ToolActionButton("Container", systemImage: "shippingbox") {
+                model.section = .containers
+                Task { await model.refreshSection() }
+            }
+            ToolActionButton("Dienste", systemImage: "gearshape.2", kind: .primary) {
+                model.section = .services
+                Task { await model.refreshSection() }
+            }
         }
-        .background(SchaltwerkBackground().ignoresSafeArea())
-        .navigationTitle("Server Monitor")
-        .toolbarTitleDisplayMode(.inline)
         .refreshable { await model.refreshAll() }
         .task { model.start() }
         .onDisappear { model.stop() }
@@ -58,10 +65,17 @@ struct MonitorView: View {
         }
     }
 
-    private var subtitle: String {
-        guard let s = model.summary else { return "Tailnet · nur Admin" }
-        return [s.kernel.map { "Kernel \($0)" }, s.uptimeSeconds.map { "läuft seit \(Self.duration($0))" }]
-            .compactMap { $0 }.joined(separator: " · ")
+    /// Kurzangaben laut Design 5.3: Host, Netdata, Laufzeit.
+    private var taglines: [String] {
+        guard let s = model.summary else { return ["Tailnet"] }
+        return [s.host, s.kernel.map { "Kernel \($0)" }, s.uptimeSeconds.map { "Uptime \(Self.duration($0))" }]
+            .compactMap { $0 }
+    }
+
+    /// Ohne Tailnet ist der Monitor nicht erreichbar, auch wenn das Dashboard „läuft“ meldet.
+    private var pageStatus: ToolPageStatus? {
+        if model.failure != nil { return ToolPageStatus(.offline, "getrennt") }
+        return model.summary == nil ? nil : ToolPageStatus(.online, "verbunden")
     }
 
     private func problem(_ text: String, tailnet: Bool) -> some View {

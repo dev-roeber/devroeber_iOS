@@ -2,6 +2,7 @@ import SwiftUI
 import Core
 import ToolKit
 import DesignSystem
+import ToolChrome
 import ToolYtdl
 
 /// App-weiter Zustand: Anmeldung, Tool-Liste, Live-Status.
@@ -38,13 +39,16 @@ public final class AppModel {
     public let api: APIClient
     public let registry: ToolRegistry
     public let toolContext: ToolContext
+    /// Lokal gemessener Verlauf je Tool (der Server führt keinen).
+    public let telemetry: TelemetryStore
     public var tokens: DesignTokens = .schaltwerk
     @ObservationIgnored private let cache = ToolListCache()
 
     public init(api: APIClient, registry: ToolRegistry = ToolModules.registry) {
         self.api = api
         self.registry = registry
-        self.toolContext = ToolContext(api: api)
+        self.telemetry = TelemetryStore()
+        self.toolContext = ToolContext(api: api, telemetry: telemetry)
     }
 
     /// Eine Instanz für App und App Intents.
@@ -168,6 +172,7 @@ public final class AppModel {
             let previous = healthByName
             healthByName = Dictionary(response.tools.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
             recordChanges(from: previous)
+            telemetry.record(response.tools)
             lastHealthUpdate = Date()
         } catch {
             handle(error)
@@ -255,17 +260,6 @@ public final class AppModel {
             lastError = error.localizedDescription
         } else {
             lastError = error.localizedDescription
-        }
-    }
-}
-
-extension StatusLevel {
-    init(_ level: ToolHealth.Level) {
-        switch level {
-        case .online: self = .online
-        case .degraded: self = .degraded
-        case .offline: self = .offline
-        case .unknown: self = .unknown
         }
     }
 }

@@ -4,10 +4,12 @@ import UIKit
 import Core
 import ToolKit
 import DesignSystem
+import ToolChrome
 
 /// Native ytdl-Seite (J2): Link laden (Audio/Video), Läufe mit Live-Fortschritt, fertige Dateien teilen.
 struct YtdlView: View {
     let descriptor: ToolDescriptor
+    let context: ToolContext
     @State private var model: YtdlModel
     @State private var url = ""
     @State private var mode: YtdlAPI.Mode = .video
@@ -17,19 +19,17 @@ struct YtdlView: View {
     @State private var shareFile: SharedFile?
     @FocusState private var urlFocused: Bool
     @Environment(\.designTokens) private var tokens
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
 
     init(descriptor: ToolDescriptor, context: ToolContext) {
         self.descriptor = descriptor
+        self.context = context
         _model = State(initialValue: YtdlModel(api: context.api))
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: tokens.spacing.l) {
-                PageHeader(kicker: "\(descriptor.part) · ytdl · \(descriptor.wiring?.port ?? "")",
-                           title: "ytdl", subtitle: subtitle)
+        ToolPage(descriptor: descriptor, context: context, taglines: taglines,
+                 telemetryNote: model.isLive ? "WS live" : "abgefragt") {
                 newJobCard
                 if let error = model.errorText {
                     SurfaceCard(padding: tokens.spacing.m) {
@@ -56,13 +56,16 @@ struct YtdlView: View {
                                 })
                     }
                 }
+        } actions: {
+            Button(action: start) {
+                Group {
+                    if isStarting { ProgressView() } else { Label("Herunterladen", systemImage: "arrow.down.circle") }
+                }
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, verticalSizeClass == .compact ? tokens.spacing.pageLandscape : tokens.spacing.page)
-            .padding(.bottom, 120)
+            .buttonStyle(.glassProminent)
+            .disabled(isStarting || url.trimmingCharacters(in: .whitespaces).isEmpty)
         }
-        .background(SchaltwerkBackground().ignoresSafeArea())
-        .navigationTitle("ytdl")
-        .toolbarTitleDisplayMode(.inline)
         .refreshable { await model.reload() }
         .task {
             await model.reload()
@@ -72,27 +75,16 @@ struct YtdlView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.startLive() } else { model.stopLive() }
         }
-        .safeAreaInset(edge: .bottom) {
-            Button(action: start) {
-                Group {
-                    if isStarting { ProgressView() } else { Label("Laden", systemImage: "arrow.down.circle") }
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.glassProminent)
-            .controlSize(.large)
-            .disabled(isStarting || url.trimmingCharacters(in: .whitespaces).isEmpty)
-            .padding(.horizontal, tokens.spacing.page)
-            .padding(.bottom, tokens.spacing.s)
-        }
         .sheet(item: $shareFile) { file in
             ActivitySheet(items: [file.url]).presentationDetents([.medium, .large])
         }
     }
 
-    private var subtitle: String {
+    /// Kurzangaben laut Design 4.1: aktive Läufe, Live-Verbindung.
+    private var taglines: [String] {
+        guard model.loadedOnce else { return [] }
         let active = model.runs.filter(\.isActive).count
-        return (model.isLive ? "live" : "abgefragt") + " · \(active) aktiv"
+        return ["\(active) läuft", "\(model.runs.count) Läufe", model.isLive ? "WS live" : "abgefragt"]
     }
 
     private var newJobCard: some View {

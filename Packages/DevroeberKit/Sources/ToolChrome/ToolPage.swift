@@ -1,0 +1,269 @@
+import SwiftUI
+import Core
+import ToolKit
+import DesignSystem
+
+/// Zustand, den eine Tool-Seite statt des Dashboard-Zustands zeigt (z. B. „GPU-PC aus“).
+public struct ToolPageStatus: Equatable {
+    public var level: StatusLevel
+    public var text: String
+
+    public init(_ level: StatusLevel, _ text: String) {
+        self.level = level
+        self.text = text
+    }
+}
+
+/// Einheitlicher Rahmen jeder Tool-Seite (Design Abschnitt 5):
+/// Bauteil und Port, Titel mit Kurzangaben, Status-Pille, echter Signalweg mit Zonenband,
+/// dann der Inhalt, die Telemetrie (24 h) und unten die Glas-Aktionsleiste.
+public struct ToolPage<Content: View, Actions: View>: View {
+    let descriptor: ToolDescriptor
+    let context: ToolContext
+    let taglines: [String]
+    let status: ToolPageStatus?
+    let telemetryNote: String?
+    let content: Content
+    let actions: Actions
+    @State private var control: ToolControlModel
+    @State private var showInfo = false
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// - Parameters:
+    ///   - taglines: Kurzangaben unter dem Titel, z. B. „Foto/Video“, „8-MiB-Chunks“.
+    ///   - status: eigener Zustand; ohne Angabe gilt `/api/tools/health`.
+    ///   - telemetryNote: Zusatz rechts in der Telemetrie-Kopfzeile, z. B. „2 Jobs“.
+    public init(descriptor: ToolDescriptor, context: ToolContext, taglines: [String] = [],
+                status: ToolPageStatus? = nil, telemetryNote: String? = nil,
+                @ViewBuilder content: () -> Content, @ViewBuilder actions: () -> Actions) {
+        self.descriptor = descriptor
+        self.context = context
+        self.taglines = taglines
+        self.status = status
+        self.telemetryNote = telemetryNote
+        self.content = content()
+        self.actions = actions()
+        _control = State(initialValue: ToolControlModel(api: context.api, descriptor: descriptor))
+    }
+
+    public var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: tokens.spacing.l) {
+                ToolPageHead(descriptor: descriptor, taglines: taglines, status: resolvedStatus)
+                if let path = descriptor.wiring?.path {
+                    SurfaceCard(padding: tokens.spacing.m) {
+                        SignalPathView(hops: path, active: resolvedStatus.level == .online)
+                    }
+                }
+                content
+                TelemetryCard(series: context.telemetry.series(for: descriptor.healthName), note: telemetryNote)
+            }
+            .padding(.horizontal, verticalSizeClass == .compact ? tokens.spacing.pageLandscape : tokens.spacing.page)
+            .padding(.bottom, tokens.spacing.xxl)
+        }
+        .background(SchaltwerkBackground().ignoresSafeArea())
+        .navigationTitle(descriptor.title)
+        .toolbarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button("Signalweg und Zonen", systemImage: "point.topleft.down.to.point.bottomright.curvepath") {
+                        showInfo = true
+                    }
+                    if control.canControl {
+                        Section("Dienst steuern") {
+                            ForEach(ToolAction.allCases, id: \.self) { action in
+                                Button(action.label, systemImage: action.symbol, role: action == .stop ? .destructive : nil) {
+                                    Task { await control.perform(action) }
+                                }
+                            }
+                        }
+                    }
+                } label: {
+                    Label("Mehr", systemImage: "ellipsis")
+                }
+            }
+        }
+        .sheet(isPresented: $showInfo) { ToolInfoSheet(descriptor: descriptor) }
+        .safeAreaInset(edge: .bottom) {
+            ToolActionBar { actions }
+        }
+        .task { await control.refresh() }
+    }
+
+    private var resolvedStatus: ToolPageStatus {
+        if let status { return status }
+        guard control.loadedOnce else { return ToolPageStatus(.unknown, "prüft …") }
+        guard let health = control.health else { return ToolPageStatus(.unknown, "keine Daten") }
+        if health.isStopped { return ToolPageStatus(.unknown, "beendet") }
+        let level = StatusLevel(health.level)
+        return ToolPageStatus(level, level.label)
+    }
+}
+
+/// Kopf: Bauteil, Route und Port; Titel mit Kurzangaben; Status-Pille.
+struct ToolPageHead: View {
+    let descriptor: ToolDescriptor
+    let taglines: [String]
+    let status: ToolPageStatus
+    @Environment(\.designTokens) private var tokens
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: tokens.spacing.s) {
+            HStack(spacing: tokens.spacing.s) {
+                PartTag(descriptor.part)
+                Text(descriptor.wiring?.route ?? descriptor.displayAddress)
+                    .font(tokens.typography.meta)
+                    .foregroundStyle(tokens.palette.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: tokens.spacing.s) {
+                Text(descriptor.title)
+                    .font(tokens.typography.pageTitle)
+                    .tracking(-0.8)
+                    .foregroundStyle(tokens.palette.text)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: tokens.spacing.s)
+                StatusPill(status.level, text: status.text)
+            }
+            let tags = taglines + (descriptor.adminOnly ? ["nur Admin"] : [])
+            if !tags.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: tokens.spacing.xs) {
+                        ForEach(tags, id: \.self) { tag in
+                            Text(tag)
+                                .font(tokens.typography.meta)
+                                .foregroundStyle(tag == "nur Admin" ? tokens.palette.gold : tokens.palette.textSecondary)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: tokens.radius.chip, style: .continuous)
+                                        .strokeBorder(tokens.palette.surfaceLine, lineWidth: 0.5)
+                                )
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Telemetrie · 24 h: lokal gemessene Antwortzeiten je 30-min-Feld (der Server führt keinen Verlauf).
+public struct TelemetryCard: View {
+    let series: TelemetrySeries
+    let note: String?
+    @Environment(\.designTokens) private var tokens
+
+    public init(series: TelemetrySeries, note: String? = nil) {
+        self.series = series
+        self.note = note
+    }
+
+    public var body: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            let now = context.date
+            let measured = series.measuredSlots(now: now)
+            SurfaceCard(padding: tokens.spacing.m) {
+                VStack(alignment: .leading, spacing: tokens.spacing.s) {
+                    HStack {
+                        Kicker("Telemetrie · 24 h")
+                        Spacer()
+                        Text(([series.p95(now: now).map { "p95 \(Int($0.rounded())) ms" } ?? "p95 —"] + (note.map { [$0] } ?? []))
+                            .joined(separator: " · "))
+                            .font(tokens.typography.meta)
+                            .foregroundStyle(tokens.palette.textSecondary)
+                    }
+                    HeatmapStrip(values: series.heat(now: now))
+                    HStack {
+                        ForEach(axisLabels(now: now), id: \.self) { label in
+                            Text(label)
+                            if label != "jetzt" { Spacer() }
+                        }
+                    }
+                    .font(tokens.typography.meta)
+                    .foregroundStyle(tokens.palette.textMuted)
+                    if measured == 0 {
+                        Text("keine Daten · die App misst selbst, solange sie geöffnet ist")
+                            .font(tokens.typography.meta)
+                            .foregroundStyle(tokens.palette.textMuted)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Uhrzeiten vor 24, 18, 12 und 6 Stunden, dann „jetzt“.
+    private func axisLabels(now: Date) -> [String] {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH"
+        return [24, 18, 12, 6].map { formatter.string(from: now.addingTimeInterval(-Double($0) * 3600)) } + ["jetzt"]
+    }
+}
+
+/// Glas-Aktionsleiste am unteren Rand. Genau eine Hauptaktion je Seite (`.glassProminent`).
+public struct ToolActionBar<Content: View>: View {
+    let content: Content
+    @Environment(\.designTokens) private var tokens
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    public init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    public var body: some View {
+        GlassEffectContainer(spacing: tokens.spacing.s) {
+            HStack(spacing: tokens.spacing.s) {
+                content
+            }
+            .controlSize(.large)
+        }
+        .padding(.horizontal, verticalSizeClass == .compact ? tokens.spacing.pageLandscape : tokens.spacing.page)
+        .padding(.bottom, tokens.spacing.s)
+    }
+}
+
+/// Knopf in der Aktionsleiste: Glas, Hauptaktion mit `.glassProminent` in Cyan, destruktiv in Koralle.
+public struct ToolActionButton: View {
+    public enum Kind { case secondary, primary, destructive }
+
+    let title: String
+    let symbol: String
+    let kind: Kind
+    let action: () -> Void
+    @Environment(\.designTokens) private var tokens
+
+    public init(_ title: String, systemImage: String, kind: Kind = .secondary, action: @escaping () -> Void) {
+        self.title = title
+        self.symbol = systemImage
+        self.kind = kind
+        self.action = action
+    }
+
+    public var body: some View {
+        switch kind {
+        case .primary:
+            Button(action: action) {
+                Label(title, systemImage: symbol).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(tokens.palette.cyan)
+            .foregroundStyle(tokens.palette.onPrimary)
+        case .secondary:
+            Button(action: action) {
+                Label(title, systemImage: symbol).labelStyle(.titleOnly).lineLimit(1)
+            }
+            .buttonStyle(.glass)
+            .accessibilityLabel(title)
+        case .destructive:
+            Button(role: .destructive, action: action) {
+                Label(title, systemImage: symbol).labelStyle(.titleOnly).lineLimit(1)
+            }
+            .buttonStyle(.glass)
+            .tint(tokens.palette.coral)
+            .accessibilityLabel(title)
+        }
+    }
+}

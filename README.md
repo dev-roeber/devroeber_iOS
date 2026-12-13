@@ -31,8 +31,13 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 - Design „Schaltwerk“ (dunkel, Liquid Glass auf der Steuerebene): Tabs Schaltwerk · Einschübe · Fluss · Suche,
   Profil/Einstellungen als Sheet, Zustände Laden, Offline (letzter Stand), Sitzung abgelaufen, Tailnet getrennt,
   403 und 502 in Web-Modulen.
-- Tool-Seite mit Signalweg je Web-Modul (Info-Symbol), Profil im Design, Ereignisse (von der App beobachtete
-  Zustandswechsel, der Server führt kein Protokoll), Querformat mit 58 pt Rand. Widgets und Live-Aktivität folgen.
+- Einheitlicher Rahmen aller nativen Tool-Seiten und Status-Seiten nach Design Abschnitt 5 (Modul `ToolChrome`):
+  Bauteil und Route, Status-Pille, echter Signalweg mit Zonenband, Inhalt, Telemetrie · 24 h und Glas-Aktionsleiste
+  mit genau einer Hauptaktion; Signalweg-Info und Dienststeuerung (Admins) im „⋯“-Menü. Die Telemetrie misst die
+  App selbst (Antwortzeit aus `/api/tools/health` je 30-min-Feld, nur solange die App geöffnet ist); der Server
+  führt keinen Verlauf, leere Felder heißen „keine Daten“.
+- Profil im Design, Ereignisse (von der App beobachtete Zustandswechsel, der Server führt kein Protokoll),
+  Querformat mit 58 pt Rand. Widgets und Live-Aktivität folgen.
 - Diktat-Zusammenfassung auf dem Gerät (Apple Intelligence, nur auf Geräten mit Apple Intelligence) und
   Siri/Kurzbefehle „Serverstatus“ und „Link mit ytdl laden“ (startet den Download direkt, auch aus dem Teilen-Menü).
 - Keine Serveränderungen nötig.
@@ -51,7 +56,8 @@ Packages/DevroeberKit/     gesamte Logik als Swift Package
   ToolUpscaler  nativer Upscaler (API: /upscaler/api/uploads|jobs|gpu|pc/status)
   ToolServerMonitor nativer Server Monitor (API: Tailnet :8452 /server/api/v1/*)
   ToolDiktat    natives Diktat (API: /diktat/api/upload|jobs|dictations, WS /diktat/ws/live)
-  ToolKit       ToolModule-Protokoll, Factory, Registry, Tool-Katalog
+  ToolKit       ToolModule-Protokoll, Factory, Registry, Tool-Katalog, Verdrahtung je Tool
+  ToolChrome    Rahmen jeder Tool-Seite (Kopf, Signalweg, Telemetrie, Aktionsleiste), Dienststeuerung
   DesignSystem  austauschbare Design-Tokens + Bausteine
   WebTools      generisches Web-Modul (WKWebView) + Vollbild-Variante
   AppleIntelligence Sprachmodell auf dem Gerät (Diktat zusammenfassen)

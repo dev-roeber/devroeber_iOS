@@ -3,82 +3,7 @@ import Observation
 import Core
 import ToolKit
 import DesignSystem
-
-/// Status und Steuerung eines Tools über das Dashboard (`/api/tools/health`, `/api/tools/control`).
-/// Steuern dürfen nur Admins; der Dienst prüft das zusätzlich.
-@MainActor
-@Observable
-public final class ToolControlModel {
-    public private(set) var health: ToolHealth?
-    public private(set) var isAdmin = false
-    public private(set) var busy: ToolAction?
-    public private(set) var message: String?
-    public private(set) var loadedOnce = false
-
-    let api: APIClient
-    let descriptor: ToolDescriptor
-
-    public init(api: APIClient, descriptor: ToolDescriptor) {
-        self.api = api
-        self.descriptor = descriptor
-    }
-
-    public var canControl: Bool { isAdmin && health?.controllable == true }
-
-    public func refresh() async {
-        isAdmin = await api.currentUser?.isAdmin ?? false
-        if let response = try? await api.send(HubAPI.toolHealth) {
-            health = response.tools.first { $0.name == descriptor.healthName }
-        }
-        loadedOnce = true
-    }
-
-    public func perform(_ action: ToolAction) async {
-        busy = action
-        defer { busy = nil }
-        do {
-            _ = try await api.send(HubAPI.control(tool: descriptor.title, action: action))
-            message = "\(descriptor.title): \(action.label) angefordert."
-            // Dienste brauchen einige Sekunden; danach Status neu lesen.
-            try? await Task.sleep(for: .seconds(4))
-            await refresh()
-        } catch {
-            message = error.localizedDescription
-        }
-    }
-}
-
-/// Menü Starten/Beenden/Neu starten (nur sichtbar, wenn steuerbar und Admin). Beenden fragt nach.
-public struct ToolControlMenu: View {
-    let model: ToolControlModel
-    @State private var confirmStop = false
-
-    public init(model: ToolControlModel) {
-        self.model = model
-    }
-
-    public var body: some View {
-        if model.canControl {
-            Menu {
-                ForEach(ToolAction.allCases, id: \.self) { action in
-                    Button(action.label, systemImage: action.symbol, role: action == .stop ? .destructive : nil) {
-                        if action == .stop { confirmStop = true } else { Task { await model.perform(action) } }
-                    }
-                }
-            } label: {
-                if model.busy != nil {
-                    ProgressView()
-                } else {
-                    Label("Steuern", systemImage: "power")
-                }
-            }
-            .disabled(model.busy != nil)
-            .confirmationDialog("\(model.descriptor.title) beenden?", isPresented: $confirmStop, titleVisibility: .visible) {
-                Button("Beenden", role: .destructive) { Task { await model.perform(.stop) } }
-            }
-        }
-    }
-}
+import ToolChrome
 
 /// Native Status- und Steuerseite für Tools ohne eigene Oberfläche (KI-Chat, n8n, Shadowbroker,
 /// Browser Runner, PhoneBox): Zustand, Signalweg, Steuerung, Weboberfläche nur auf Wunsch.
@@ -86,9 +11,7 @@ struct StatusToolPage: View {
     let descriptor: ToolDescriptor
     let context: ToolContext
     @State private var model: ToolControlModel
-    @State private var showInfo = false
     @Environment(\.designTokens) private var tokens
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     init(descriptor: ToolDescriptor, context: ToolContext) {
         self.descriptor = descriptor
@@ -97,56 +20,35 @@ struct StatusToolPage: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: tokens.spacing.l) {
-                PageHeader(kicker: "\(descriptor.part) · \(descriptor.id) · \(descriptor.wiring?.port ?? "")",
-                           title: descriptor.title, subtitle: descriptor.displayAddress)
-                statusCard
-                if let message = model.message {
-                    SurfaceCard(padding: tokens.spacing.m) {
-                        Text(message).font(tokens.typography.caption).foregroundStyle(tokens.palette.textSecondary)
-                    }
+        ToolPage(descriptor: descriptor, context: context, taglines: descriptor.vendor.map { [$0] } ?? [],
+                 telemetryNote: model.health?.latencyMs.map { "jetzt \(Int($0)) ms" }) {
+            statusCard
+            if let message = model.message {
+                SurfaceCard(padding: tokens.spacing.m) {
+                    Text(message).font(tokens.typography.caption).foregroundStyle(tokens.palette.textSecondary)
                 }
-                if model.canControl {
-                    Kicker("Steuerung")
-                    HStack(spacing: tokens.spacing.s) {
-                        ForEach(ToolAction.allCases, id: \.self) { action in
-                            ControlButton(action: action, model: model)
-                        }
-                    }
-                }
-                Kicker("Signalweg")
-                SurfaceCard {
-                    Button { showInfo = true } label: {
-                        Label("Signalweg und Zonen anzeigen", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .font(tokens.typography.caption)
-                }
-                Text("Für dieses Tool gibt es noch keine eigene App-Oberfläche. Die Weboberfläche bleibt als Notlösung erreichbar.")
-                    .font(tokens.typography.meta)
-                    .foregroundStyle(tokens.palette.textMuted)
             }
-            .padding(.horizontal, verticalSizeClass == .compact ? tokens.spacing.pageLandscape : tokens.spacing.page)
-            .padding(.bottom, 120)
-        }
-        .background(SchaltwerkBackground().ignoresSafeArea())
-        .navigationTitle(descriptor.title)
-        .toolbarTitleDisplayMode(.inline)
-        .refreshable { await model.refresh() }
-        .task { await model.refresh() }
-        .sheet(isPresented: $showInfo) { ToolInfoSheet(descriptor: descriptor) }
-        .safeAreaInset(edge: .bottom) {
+            if model.canControl {
+                Kicker("Steuerung")
+                HStack(spacing: tokens.spacing.s) {
+                    ForEach(ToolAction.allCases, id: \.self) { action in
+                        ControlButton(action: action, model: model)
+                    }
+                }
+            }
+            Text("Für dieses Tool gibt es noch keine eigene App-Oberfläche. Die Weboberfläche bleibt als Notlösung erreichbar.")
+                .font(tokens.typography.meta)
+                .foregroundStyle(tokens.palette.textMuted)
+        } actions: {
             NavigationLink {
                 WebToolScreen(descriptor: descriptor, context: context, immersive: false)
             } label: {
                 Label("Weboberfläche öffnen", systemImage: "safari").frame(maxWidth: .infinity)
             }
             .buttonStyle(.glass)
-            .controlSize(.large)
-            .padding(.horizontal, tokens.spacing.page)
-            .padding(.bottom, tokens.spacing.s)
         }
+        .refreshable { await model.refresh() }
+        .task { await model.refresh() }
     }
 
     private var statusCard: some View {

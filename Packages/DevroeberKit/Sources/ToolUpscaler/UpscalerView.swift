@@ -6,10 +6,12 @@ import UniformTypeIdentifiers
 import Core
 import ToolKit
 import DesignSystem
+import ToolChrome
 
 /// Native Upscaler-Seite (U7): GPU-PC-Zustand, neuer Auftrag aus Fotos/Dateien, Aufträge mit Vorher/Nachher.
 struct UpscalerView: View {
     let descriptor: ToolDescriptor
+    let context: ToolContext
     @State private var model: UpscalerModel
     @State private var options = UpscalerAPI.Options()
     @State private var pickerItem: PhotosPickerItem?
@@ -17,19 +19,17 @@ struct UpscalerView: View {
     @State private var shareFile: SharedFile?
     @State private var deleteCandidate: UpscalerAPI.Job?
     @Environment(\.designTokens) private var tokens
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
 
     init(descriptor: ToolDescriptor, context: ToolContext) {
         self.descriptor = descriptor
+        self.context = context
         _model = State(initialValue: UpscalerModel(api: context.api))
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: tokens.spacing.l) {
-                PageHeader(kicker: "\(descriptor.part) · upscaler · \(descriptor.wiring?.port ?? "")",
-                           title: "Upscaler", subtitle: subtitle)
+        ToolPage(descriptor: descriptor, context: context, taglines: ["Foto/Video", "8-MiB-Chunks"],
+                 status: pageStatus, telemetryNote: "\(model.jobs.filter(\.isActive).count) Jobs") {
                 GPUCard(gpu: model.gpu, maintenance: model.maintenance, loaded: model.loadedOnce)
                 optionsCard
                 if let error = model.errorText {
@@ -63,13 +63,15 @@ struct UpscalerView: View {
                                 })
                     }
                 }
+        } actions: {
+            Button { showFiles = true } label: { Label("Dateien", systemImage: "folder").labelStyle(.titleOnly) }
+                .buttonStyle(.glass)
+            PhotosPicker(selection: $pickerItem, matching: .any(of: [.images, .videos]),
+                         preferredItemEncoding: .compatible) {
+                Label("Hochladen", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, verticalSizeClass == .compact ? tokens.spacing.pageLandscape : tokens.spacing.page)
-            .padding(.bottom, 120)
+            .buttonStyle(.glassProminent)
         }
-        .background(SchaltwerkBackground().ignoresSafeArea())
-        .navigationTitle("Upscaler")
-        .toolbarTitleDisplayMode(.inline)
         .refreshable { await model.reload() }
         .task {
             await model.reload()
@@ -78,21 +80,6 @@ struct UpscalerView: View {
         .onDisappear { model.stopLive() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.startLive() } else { model.stopLive() }
-        }
-        .safeAreaInset(edge: .bottom) {
-            HStack(spacing: tokens.spacing.s) {
-                PhotosPicker(selection: $pickerItem, matching: .any(of: [.images, .videos]),
-                             preferredItemEncoding: .compatible) {
-                    Label("Foto/Video wählen", systemImage: "photo.on.rectangle.angled").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glassProminent)
-                Button { showFiles = true } label: { Image(systemName: "folder") }
-                    .buttonStyle(.glass)
-                    .accessibilityLabel("Aus Dateien wählen")
-            }
-            .controlSize(.large)
-            .padding(.horizontal, tokens.spacing.page)
-            .padding(.bottom, tokens.spacing.s)
         }
         .onChange(of: pickerItem) { _, item in
             guard let item else { return }
@@ -123,10 +110,11 @@ struct UpscalerView: View {
         }
     }
 
-    private var subtitle: String {
-        let active = model.jobs.filter(\.isActive).count
-        let pc = model.gpu.map { $0.pcOnline ? "GPU-PC online" : "GPU-PC aus" } ?? "GPU-PC unbekannt"
-        return "\(pc) · \(active) aktiv"
+    /// Status-Pille laut Design 5.7: Zustand des GPU-PCs, nicht nur des Dienstes.
+    private var pageStatus: ToolPageStatus? {
+        guard let gpu = model.gpu else { return nil }
+        if model.maintenance { return ToolPageStatus(.degraded, "Wartung") }
+        return gpu.pcOnline ? ToolPageStatus(.online, "GPU-PC an") : ToolPageStatus(.degraded, "GPU-PC aus")
     }
 
     private var optionsCard: some View {
