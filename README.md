@@ -33,7 +33,8 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 - Design „Schaltwerk“ (dunkel, Liquid Glass auf der Steuerebene): Tabs Schaltwerk · Einschübe · Fluss · Suche
   (Suche wie 2.4 mit Bereichen Netze, Tools, Ereignisse, Aktionen; Netze = Abschnitte der Signalwege),
   Profil/Einstellungen als Sheet, Zustände Laden, Offline (letzter Stand), Sitzung abgelaufen, Tailnet getrennt,
-  403 und 502 in Web-Modulen.
+  403 und 502 in Web-Modulen und auf allen nativen Tool-Seiten (1.5 „Dienst antwortet nicht“ mit Neuprüfung alle
+  15 s laut `/api/tools/health`, 1.6 „Nur für Admins“).
 - Einheitlicher Rahmen aller nativen Tool-Seiten und Status-Seiten nach Design Abschnitt 5 (Modul `ToolChrome`):
   Bauteil und Route, Status-Pille, echter Signalweg mit Zonenband, Inhalt, Telemetrie · 24 h und Glas-Aktionsleiste
   mit genau einer Hauptaktion; Signalweg-Info und Dienststeuerung (Admins) im „⋯“-Menü. Die Telemetrie misst die
