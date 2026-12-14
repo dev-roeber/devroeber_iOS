@@ -1,3 +1,7 @@
+## 14. Dezember 2026 · ChatGPT (Codex) nach Build 140
+
+Erweiterte Telemetrie für ToolPage, U5-Statistik, Journalformat und GPS-Filter. Siehe [Messmethoden](docs/U5.md) und [Apple-Intelligence-Plan](docs/APPLE-INTELLIGENCE.md). Der KI-Plan beschreibt künftige Funktionen. U5 sendet keine Standortdaten an ein Sprachmodell. Vor einem weiteren Filterwechsel die synthetischen Tests für Ruhephasen und Wendepunkte prüfen.
+
 ## 14. Dezember 2026 · ChatGPT (Codex) nach b439763
 
 Diese Ergänzung ersetzt die Bedienungsbeschreibung von Build 136. Die Mindestversion bleibt iOS 27. Die tatsächliche Buildnummer vergibt GitHub Actions.

@@ -2,6 +2,8 @@
 
 Native iPhone-App für den devroeber-Hub (https://devroeber.de). SwiftUI, iOS 27, Liquid Glass.
 Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. Details: [docs/AUSLIEFERUNG.md](docs/AUSLIEFERUNG.md)
+[Apple Intelligence · Recherche und Entwicklungsplan](docs/APPLE-INTELLIGENCE.md)
+
 
 [Übergabe von ChatGPT an Claude – U5 und iOS 27](CLAUDE.md)
 

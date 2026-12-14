@@ -5,6 +5,7 @@ struct DawarichTrack: Sendable {
     private(set) var points: [Point] = []
     private(set) var lines: [[Point]] = []
     private(set) var distanceKm = 0.0
+    let quality: TrackQuality
     private(set) var filtered = Movement()
     private(set) var rejected = 0
 
@@ -50,6 +51,7 @@ struct DawarichTrack: Sendable {
                 && $0.timestamp.isFinite
         }.sorted { ($0.timestamp, $0.id) < ($1.timestamp, $1.id) }
         rejected = raw.count - points.count
+        quality = TrackQuality(points)
         filtered = Movement(points)
         // Nur die Zeichnung ausdünnen. Jede Messung zählt für die GPS-Strecke.
         let step = max(1, (points.count + 4999) / 5000)

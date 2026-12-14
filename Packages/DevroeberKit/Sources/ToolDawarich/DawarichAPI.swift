@@ -187,6 +187,7 @@ public struct DawarichClient: Sendable {
     let base: URL
     let apiKey: String
     let session: URLSession
+    let metrics = FetchMetrics()
 
     public init(toolURL: URL, apiKey: String) {
         self.base = DawarichAPI.base(from: toolURL)
@@ -197,17 +198,23 @@ public struct DawarichClient: Sendable {
     }
 
     func get<T: Decodable>(_ url: URL, as type: T.Type) async throws -> (T, HTTPURLResponse) {
-        let data: Data
-        let response: URLResponse
+        let start = ContinuousClock.now
+        var bytes = 0
         do {
-            (data, response) = try await session.data(for: DawarichAPI.request(url, apiKey: apiKey))
+            let (data, response) = try await session.data(for: DawarichAPI.request(url, apiKey: apiKey))
+            bytes = data.count
+            let elapsed = start.duration(to: .now)
+            guard let http = response as? HTTPURLResponse else { throw Failure.unreachable("keine HTTP-Antwort") }
+            if http.statusCode == 401 { throw Failure.unauthorized }
+            guard (200..<300).contains(http.statusCode) else { throw Failure.http(http.statusCode) }
+            let decoded = try JSONDecoder().decode(T.self, from: data)
+            await metrics.record(resource: url.lastPathComponent, bytes: bytes, duration: elapsed, ok: true)
+            return (decoded, http)
         } catch {
-            throw Failure.unreachable(error.localizedDescription)
+            await metrics.record(resource: url.lastPathComponent, bytes: bytes, duration: start.duration(to: .now), ok: false)
+            if let failure = error as? URLError { throw Failure.unreachable(failure.localizedDescription) }
+            throw error
         }
-        guard let http = response as? HTTPURLResponse else { throw Failure.unreachable("keine HTTP-Antwort") }
-        if http.statusCode == 401 { throw Failure.unauthorized }
-        guard (200..<300).contains(http.statusCode) else { throw Failure.http(http.statusCode) }
-        return (try JSONDecoder().decode(T.self, from: data), http)
     }
 
     public func stats() async throws -> DawarichAPI.Stats {

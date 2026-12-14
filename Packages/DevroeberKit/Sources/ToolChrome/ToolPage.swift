@@ -160,7 +160,7 @@ public struct ToolPage<Content: View, Actions: View>: View {
     }
 
     private var telemetry: some View {
-        TelemetryCard(series: context.telemetry.series(for: descriptor.healthName), note: telemetryNote)
+        TelemetryCard(store: context.telemetry, name: descriptor.healthName, note: telemetryNote)
     }
 
     private var isDown: Bool {
@@ -229,17 +229,23 @@ struct ToolPageHead: View {
 
 /// Telemetrie · 24 h: lokal gemessene Antwortzeiten je 30-min-Feld (der Server führt keinen Verlauf).
 public struct TelemetryCard: View {
-    let series: TelemetrySeries
+    let snapshot: () -> TelemetrySeries
     let note: String?
     @Environment(\.designTokens) private var tokens
 
     public init(series: TelemetrySeries, note: String? = nil) {
-        self.series = series
+        self.snapshot = { series }
+        self.note = note
+    }
+
+    init(store: TelemetryStore, name: String, note: String?) {
+        self.snapshot = { store.series(for: name) }
         self.note = note
     }
 
     public var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
+            let series = snapshot()
             let now = context.date
             let measured = series.measuredSlots(now: now)
             SurfaceCard(padding: tokens.spacing.m) {
@@ -261,6 +267,7 @@ public struct TelemetryCard: View {
                     }
                     .font(tokens.typography.meta)
                     .foregroundStyle(tokens.palette.textMuted)
+                    TelemetryDetails(series: series, now: now)
                     if measured == 0 {
                         Text("keine Daten · die App misst selbst, solange sie geöffnet ist")
                             .font(tokens.typography.meta)
