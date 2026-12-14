@@ -187,6 +187,13 @@ public struct MonitorClient: Sendable {
     }
 
     func get<T: Decodable>(_ path: String, as type: T.Type) async throws -> T {
+        let data = try await raw(path)
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(T.self, from: data)
+    }
+
+    func raw(_ path: String) async throws -> Data {
         guard let id = sessionID() else { throw Failure.notLoggedIn }
         var request = URLRequest(url: MonitorAPI.url(base: base, path: path))
         request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -200,10 +207,7 @@ public struct MonitorClient: Sendable {
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         switch status {
-        case 200..<300:
-            let decoder = JSONDecoder()
-            decoder.keyDecodingStrategy = .convertFromSnakeCase
-            return try decoder.decode(T.self, from: data)
+        case 200..<300: return data
         case 401: throw Failure.notLoggedIn
         case 403:
             let detail = String(decoding: data, as: UTF8.self)
@@ -218,5 +222,9 @@ public struct MonitorClient: Sendable {
     }
     public func services() async throws -> [MonitorAPI.Service] { try await get("services", as: MonitorAPI.ServicesResponse.self).services }
     public func interfaces() async throws -> [MonitorAPI.Interface] { try await get("interfaces", as: MonitorAPI.InterfacesResponse.self).interfaces }
+    /// Verlauf eines Kontexts (Netdata oder Live-Puffer des Dienstes); nil, wenn die Antwort leer ist.
+    public func history(_ context: MonitorHistory.Context, range: MonitorHistory.Range) async throws -> MonitorHistory.Table? {
+        MonitorHistory.parse(try await raw(MonitorHistory.path(context, range: range)))
+    }
     public func containers() async throws -> [MonitorAPI.Container] { try await get("containers", as: MonitorAPI.ContainersResponse.self).containers }
 }

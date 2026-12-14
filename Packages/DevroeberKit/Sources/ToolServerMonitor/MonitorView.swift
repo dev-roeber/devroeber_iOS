@@ -6,7 +6,7 @@ import ToolKit
 import DesignSystem
 import ToolChrome
 
-/// Native Server-Monitor-Seite (U11): Last, Speicher, Netz, Verlauf seit Öffnen, Dienste, Container,
+/// Native Server-Monitor-Seite (U11): Last, Speicher, Netz, Verlauf (Netdata, 1–24 h), Dienste, Container,
 /// Prozesse, Schnittstellen, Datenträger. Nur lesend; das Terminal ist noch nicht eingebaut.
 struct MonitorView: View {
     let descriptor: ToolDescriptor
@@ -130,22 +130,93 @@ struct MonitorView: View {
     private var historyCard: some View {
         SurfaceCard(padding: tokens.spacing.m) {
             VStack(alignment: .leading, spacing: tokens.spacing.s) {
-                Kicker("Verlauf seit Öffnen · CPU / RAM")
-                if model.history.count < 2 {
+                HStack {
+                    Kicker(historyTitle)
+                    Spacer()
+                    if model.historyLoading { ProgressView().controlSize(.mini) }
+                }
+                Picker("Zeitraum", selection: $model.historyRange) {
+                    ForEach(MonitorHistory.Range.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: model.historyRange) { Task { await model.loadHistory() } }
+                if model.cpuHistory.count < 2 {
                     Text("Sammle Messwerte …").font(tokens.typography.meta).foregroundStyle(tokens.palette.textMuted)
                 } else {
-                    Chart(model.history) { sample in
-                        LineMark(x: .value("Zeit", sample.time), y: .value("%", sample.cpu), series: .value("Wert", "CPU"))
-                            .foregroundStyle(tokens.palette.cyan)
-                        LineMark(x: .value("Zeit", sample.time), y: .value("%", sample.memory), series: .value("Wert", "RAM"))
-                            .foregroundStyle(tokens.palette.gold)
-                    }
-                    .chartYScale(domain: 0...100)
-                    .chartXAxis(.hidden)
-                    .frame(height: 90)
+                    loadChart
+                    networkChart
                 }
             }
         }
+    }
+
+    private var historyTitle: String {
+        switch model.historySource {
+        case "netdata": "Verlauf \(model.historyRange.rawValue) · Netdata"
+        case "live": "Verlauf seit Dienststart · ohne Netdata"
+        default: "Verlauf seit Öffnen"
+        }
+    }
+
+    private var loadChart: some View {
+        Chart {
+            ForEach(model.cpuHistory) { point in
+                LineMark(x: .value("Zeit", point.time), y: .value("%", point.value), series: .value("Wert", "CPU"))
+                    .foregroundStyle(tokens.palette.cyan)
+            }
+            ForEach(model.memoryHistory) { point in
+                LineMark(x: .value("Zeit", point.time), y: .value("%", point.value), series: .value("Wert", "RAM"))
+                    .foregroundStyle(tokens.palette.gold)
+            }
+        }
+        .chartYScale(domain: 0...100)
+        .chartYAxis { AxisMarks(values: [0, 50, 100]) }
+        .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
+        .chartLegend(.hidden)
+        .frame(height: 110)
+        .overlay(alignment: .topLeading) { legend([("CPU", tokens.palette.cyan), ("RAM", tokens.palette.gold)]) }
+        .accessibilityLabel("CPU und RAM in Prozent, \(model.historyRange.rawValue)")
+    }
+
+    @ViewBuilder
+    private var networkChart: some View {
+        if model.rxHistory.count > 1 {
+            Chart {
+                ForEach(model.rxHistory) { point in
+                    AreaMark(x: .value("Zeit", point.time), y: .value("B/s", point.value), series: .value("Richtung", "↓"))
+                        .foregroundStyle(tokens.palette.mint.opacity(0.35))
+                }
+                ForEach(model.txHistory) { point in
+                    LineMark(x: .value("Zeit", point.time), y: .value("B/s", point.value), series: .value("Richtung", "↑"))
+                        .foregroundStyle(tokens.palette.cyanLight)
+                }
+            }
+            .chartYAxis {
+                AxisMarks(values: .automatic(desiredCount: 3)) { value in
+                    AxisGridLine()
+                    AxisValueLabel { if let v = value.as(Double.self) { Text(Self.bytes(v) + "/s") } }
+                }
+            }
+            .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
+            .chartLegend(.hidden)
+            .frame(height: 80)
+            .overlay(alignment: .topLeading) { legend([("Netz ↓", tokens.palette.mint), ("Netz ↑", tokens.palette.cyanLight)]) }
+            .accessibilityLabel("Netzverkehr, \(model.historyRange.rawValue)")
+        }
+    }
+
+    private func legend(_ items: [(String, Color)]) -> some View {
+        HStack(spacing: tokens.spacing.s) {
+            ForEach(items, id: \.0) { item in
+                HStack(spacing: 4) {
+                    Circle().fill(item.1).frame(width: 6, height: 6)
+                    Text(item.0)
+                }
+            }
+        }
+        .font(tokens.typography.meta)
+        .foregroundStyle(tokens.palette.textMuted)
+        .padding(.leading, 4)
     }
 
     @ViewBuilder
