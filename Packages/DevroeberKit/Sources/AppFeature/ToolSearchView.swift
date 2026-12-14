@@ -20,10 +20,7 @@ struct ToolSearchView: View {
                         .font(tokens.typography.meta)
                         .foregroundStyle(tokens.palette.textSecondary)
                 }
-                Picker("Bereich", selection: $scope) {
-                    ForEach(SearchScope.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                GlassSelection("Bereich", selection: $scope, values: SearchScope.allCases) { $0.rawValue }
             }
             if results.needle.isEmpty {
                 ToolGroupList(tools: model.tools)

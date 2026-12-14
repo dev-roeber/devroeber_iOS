@@ -25,68 +25,67 @@ struct DawarichView: View {
                                                    store: KeychainDawarichKeyStore(host: descriptor.url.host ?? "dawarich")))
     }
 
+    private struct Selection: Equatable {
+        let range: DawarichAPI.Range
+        let day: Date?
+    }
+
+    private enum SectionMode: String, CaseIterable {
+        case map = "Karte", history = "Verlauf", places = "Orte", stats = "Statistik"
+    }
+
+    @State private var section = SectionMode.map
+    @State private var layers = Layers()
+    @Environment(\.scenePhase) private var phase
+
+    private var live: Bool {
+        model.selectedDay == nil && model.range == .live && model.hasKey && !model.unauthorized
+    }
+
     var body: some View {
-        ToolPage(descriptor: descriptor, context: context, taglines: taglines, status: pageStatus) {
+        ToolPage(descriptor: descriptor, context: context, status: pageStatus, compactControls: true) {
             if !model.hasKey || model.unauthorized {
                 keyCard
             } else {
-                HStack {
-                    DatePicker("Kalendertag", selection: Binding(
-                        get: { model.selectedDay ?? Date() },
-                        set: { model.selectedDay = $0 }
-                    ), in: ...Date(), displayedComponents: .date)
-                    .labelsHidden()
-                    if model.selectedDay != nil {
-                        Button("Zurück zu " + model.range.rawValue) { model.selectedDay = nil }
-                    }
-                }
-                if model.selectedDay == nil {
-                    Picker("Zeitraum", selection: $model.range) {
-                        ForEach(DawarichAPI.Range.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                }
-                if let error = model.errorText {
-                    SurfaceCard {
+                GlassSelection("Ansicht", selection: $section, values: SectionMode.allCases) { $0.rawValue }
+                if section == .stats {
+                    if let stats = model.stats { statsCard(stats) }
+                    else if model.loadedOnce { Text("Statistik derzeit nicht verfügbar") }
+                } else {
+                    periodControls
+                    if let error = model.errorText {
                         Label(error, systemImage: "exclamationmark.triangle")
-                            .font(tokens.typography.caption)
                             .foregroundStyle(tokens.palette.coral)
                     }
+                    content
                 }
-                if model.isLoading { ProgressView("Standortdaten laden …") }
-                if model.errorText == nil && !model.points.isEmpty {
-                    TrackMap(track: model.track, expand: {
-                        detail = MapDetail(title: periodTitle, track: model.track)
-                    })
-                    .frame(height: 300)
-                    .clipShape(.rect(cornerRadius: 16))
-                    trackMetrics
-                } else if model.loadedOnce && model.errorText == nil {
-                    Text("Keine gültigen Punkte in diesem Zeitraum")
-                }
-                if model.loadedOnce {
-                    journalCard
-                    if let stats = model.stats { statsCard(stats) }
-                    else { Text("Statistik derzeit nicht verfügbar") }
+                if model.isLoading && !model.loadedOnce {
+                    ProgressView("Standortdaten laden …")
                 }
             }
         } actions: {
-            if model.hasKey && !model.unauthorized {
-                ToolActionButton("Neu laden", systemImage: "arrow.clockwise", kind: .primary) {
-                    Task { await model.reload() }
-                }
-                ToolActionButton("Key entfernen", systemImage: "key.slash", kind: .destructive) {
-                    confirmRemove = true
-                }
+            if model.hasKey {
+                Button("Neu laden", systemImage: "arrow.clockwise") { Task { await model.reload() } }
+                Button("API-Key entfernen", systemImage: "key.slash", role: .destructive) { confirmRemove = true }
             }
         }
+        .environment(\.locale, Locale(identifier: "de_DE"))
         .task { if model.hasKey && !model.loadedOnce { await model.reload() } }
         .refreshable { await model.reload() }
-        .onChange(of: model.range) { Task { await model.reload() } }
-        .onChange(of: model.selectedDay) { Task { await model.reload() } }
+        .onChange(of: Selection(range: model.range, day: model.selectedDay)) {
+            Task { await model.reload() }
+        }
+        .task(id: live && phase == .active && section != .stats) {
+            guard live && phase == .active && section != .stats else { return }
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(30)) } catch { return }
+                guard live, phase == .active, !Task.isCancelled else { return }
+                await model.reload(automatic: true)
+            }
+        }
         .fullScreenCover(item: $detail) { item in
             NavigationStack {
-                TrackMap(track: item.track)
+                TrackMap(track: item.snapshot ?? model.track, layers: $layers)
                     .navigationTitle(item.title)
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
@@ -101,12 +100,63 @@ struct DawarichView: View {
         }
     }
 
-    private var taglines: [String] {
-        var lines = ["nur Anzeige", "API-Key"]
-        if model.loadedOnce, model.hasKey {
-            lines.append("\(model.points.count) Punkte · \(periodTitle)")
+    private var periodControls: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Menu {
+                    ForEach(DawarichAPI.Range.allCases) { value in
+                        Button {
+                            model.selectedDay = nil
+                            model.range = value
+                        } label: {
+                            if model.selectedDay == nil && model.range == value {
+                                Label(value.rawValue, systemImage: "checkmark")
+                            } else { Text(value.rawValue) }
+                        }
+                    }
+                } label: {
+                    Label(model.selectedDay == nil ? model.range.rawValue : "Zeitraum",
+                          systemImage: live ? "dot.radiowaves.left.and.right" : "clock")
+                }
+                .buttonStyle(.glass)
+                Spacer()
+                DatePicker("Kalendertag", selection: Binding(
+                    get: { model.selectedDay ?? Date() },
+                    set: { model.selectedDay = $0 }
+                ), in: ...Date(), displayedComponents: .date)
+                .labelsHidden()
+                .environment(\.locale, Locale(identifier: "de_DE"))
+                if model.isLoading { ProgressView().controlSize(.small) }
+            }
+            if live {
+                Text("Letzte Stunde · Serverabfrage alle 30 Sekunden im Vordergrund")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
-        return lines
+    }
+
+    @ViewBuilder private var content: some View {
+        switch section {
+        case .map:
+            if !model.points.isEmpty {
+                GlassSelection("Spur", selection: $layers.raw, values: [false, true]) {
+                    $0 ? "Rohdaten" : "Bereinigt"
+                }
+                TrackMap(track: model.track, layers: $layers, expand: {
+                    detail = MapDetail(title: periodTitle, snapshot: nil)
+                })
+                .frame(height: 320)
+                .clipShape(.rect(cornerRadius: 16))
+                trackMetrics
+            } else if model.loadedOnce && model.errorText == nil {
+                Text("Keine gültigen Punkte in diesem Zeitraum")
+            }
+        case .history, .places:
+            if let journal = model.journal {
+                JournalList(journal: journal, track: model.track, places: section == .places, detail: $detail)
+            } else if model.loadedOnce { Text("Tagesjournal derzeit nicht verfügbar") }
+        case .stats: EmptyView()
+        }
     }
 
     private var pageStatus: ToolPageStatus? {
@@ -152,68 +202,13 @@ struct DawarichView: View {
         model.selectedDay?.formatted(date: .abbreviated, time: .omitted) ?? model.range.rawValue
     }
 
-    @ViewBuilder private var journalCard: some View {
-        if let days = model.journal {
-            if days.isEmpty { Text("Keine Aufenthalte oder Wege im Tagesjournal") }
-            ForEach(days, id: \.date) { day in
-                SurfaceCard {
-                    VStack(alignment: .leading, spacing: tokens.spacing.s) {
-                        Kicker("Tagesjournal · " + day.date)
-                        ForEach(Array(day.entries.enumerated()), id: \.offset) { _, entry in
-                            journalRow(entry)
-                        }
-                    }
-                }
-            }
-        } else {
-            Text("Tagesjournal derzeit nicht verfügbar")
-        }
-    }
-
-    private func journalRow(_ entry: JournalEntry) -> some View {
-        let visit = entry.type == "visit"
-        let title = visit ? (entry.name ?? "Aufenthalt") : "Unterwegs"
-        return DisclosureGroup {
-            VStack(alignment: .leading) {
-                if let start = entry.start, let end = entry.end {
-                    Text(start.formatted() + " – " + end.formatted())
-                    Text("Gesamtdauer · " + Duration.seconds(end.timeIntervalSince(start)).formatted(.units(allowed: [.hours, .minutes])))
-                }
-                if let km = entry.distance { Text("Gesamtstrecke · " + Self.km(km)) }
-                if entry.status == "suggested" { Text("Vorgeschlagener Aufenthalt") }
-                if entry.status == "declined" { Text("Abgelehnter Aufenthalt") }
-                if let start = entry.start, let end = entry.end,
-                   model.points.contains(where: { $0.date >= start && $0.date <= end }) {
-                    Button("Ausschnitt auf Karte zeigen") {
-                        detail = MapDetail(title: title, track: DawarichTrack(entry.points(in: model.track)))
-                    }
-                } else { Text("Keine GPS-Punkte im Ausschnitt") }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } label: {
-            Label {
-                VStack(alignment: .leading) {
-                    Text(title)
-                    if let start = entry.start, let end = entry.end {
-                        Text(start.formatted(date: .omitted, time: .shortened) + " – " +
-                             end.formatted(date: .omitted, time: .shortened))
-                            .font(.caption.monospacedDigit())
-                    }
-                }
-            } icon: {
-                Image(systemName: visit ? "mappin.circle.fill" : "point.topleft.down.to.point.bottomright.curvepath")
-                    .foregroundStyle(visit ? tokens.palette.gold : tokens.palette.cyan)
-            }
-        }
-    }
-
     private var trackMetrics: some View {
         SurfaceCard {
             VStack(alignment: .leading, spacing: tokens.spacing.s) {
                 HStack(alignment: .top) {
-                    Metric(Self.km(model.distanceKm), label: "GPS-Strecke", color: tokens.palette.cyan)
+                    Metric(Self.km(layers.raw ? model.distanceKm : model.track.filtered.distanceKm), label: "GPS-Strecke", color: tokens.palette.cyan)
                     Spacer()
-                    Metric("\(model.points.count)", label: "Punkte",
+                    Metric("\(model.points.count.formatted(.number.locale(Locale(identifier: "de_DE"))))", label: "Punkte",
                            color: tokens.palette.text)
                     Spacer()
                     Metric(model.lastPoint.map { $0.date.formatted(date: .omitted, time: .shortened) } ?? "–",
@@ -224,8 +219,22 @@ struct DawarichView: View {
                         .font(tokens.typography.meta)
                         .foregroundStyle(tokens.palette.textMuted)
                 }
-                Text("GPS-Schätzung ohne Lücken über 30 Min. und Sprünge über 1.200 km/h")
-                    .font(tokens.typography.meta)
+                if let last = model.lastPoint {
+                    TimelineView(.periodic(from: .now, by: 30)) { _ in
+                        Text("Letzte Messung · \(last.date, style: .relative)")
+                            .environment(\.locale, Locale(identifier: "de_DE"))
+                            .font(.caption)
+                            .foregroundStyle(tokens.palette.mint)
+                    }
+                }
+                if !layers.raw {
+                    Text("Ruhebereiche · \(model.track.filtered.stops.count)   ·   \(model.track.filtered.suppressed) Punkte zusammengefasst oder gefiltert")
+                        .font(.caption)
+                }
+                DisclosureGroup("Wie wird die Strecke geschätzt?") {
+                    Text("Beide Ansichten trennen Lücken über 30 Minuten und Sprünge über 1.200 km/h. Bereinigt werden zusätzlich einzelne Ausreißer und räumlich enge Gruppen ab drei Minuten gefiltert. Kurze Wege können dabei entfallen. Gold zeigt Ruhebereiche, Cyan die Genauigkeit der letzten Messung.")
+                        .font(.caption)
+                }
                 if model.track.rejected > 0 {
                     Text("\(model.track.rejected) ungültige Messungen ausgelassen")
                 }
@@ -236,8 +245,8 @@ struct DawarichView: View {
     private func lastLine(_ point: DawarichAPI.Point) -> String {
         var parts = [point.date.formatted(date: .abbreviated, time: .shortened)]
         if let place = [point.city, point.country].compactMap({ $0 }).first(where: { !$0.isEmpty }) { parts.append(place) }
-        if let accuracy = point.accuracy { parts.append("± \(Int(accuracy)) m") }
-        if let battery = point.battery, battery >= 0 { parts.append("Akku \(Int(battery)) %") }
+        if let accuracy = point.accuracy, accuracy >= 0, accuracy < 10000000 { parts.append("± \(Int(accuracy)) m") }
+        if let battery = point.battery, battery >= 0, battery <= 100 { parts.append("Akku \(Int(battery)) %") }
         return parts.joined(separator: " · ")
     }
 
@@ -248,16 +257,18 @@ struct DawarichView: View {
         let current = stats.yearlyStats.first { $0.year == year }
         return SurfaceCard {
             VStack(alignment: .leading, spacing: tokens.spacing.s) {
-                Kicker("Statistik · Dawarich")
+                Kicker("Dawarich · Gesamter Zeitraum")
                 HStack(alignment: .top) {
                     Metric(Self.km(stats.totalDistanceKm), label: "gesamt", color: tokens.palette.text)
                     Spacer()
-                    Metric("\(Int(stats.totalCountriesVisited))", label: "Länder", color: tokens.palette.mint)
+                    Metric(Int(stats.totalCountriesVisited).formatted(.number.locale(Locale(identifier: "de_DE"))), label: stats.totalCountriesVisited == 1 ? "Land" : "Länder", color: tokens.palette.mint)
                     Spacer()
-                    Metric("\(Int(stats.totalCitiesVisited))", label: "Städte", color: tokens.palette.mint)
+                    Metric(Int(stats.totalCitiesVisited).formatted(.number.locale(Locale(identifier: "de_DE"))), label: stats.totalCitiesVisited == 1 ? "Stadt" : "Städte", color: tokens.palette.mint)
                 }
+                Text("Serverwerte · unabhängig vom lokalen GPS-Filter").font(.caption).foregroundStyle(.secondary)
                 if let current {
-                    Text("\(String(year)): \(Self.km(current.totalDistanceKm)) je Monat")
+                    Text("\(String(year)): \(Self.km(current.totalDistanceKm)) insgesamt")
+                    Text("Monatliche Verteilung")
                         .font(tokens.typography.meta)
                         .foregroundStyle(tokens.palette.textMuted)
                     MonthChart(values: current.months)
@@ -269,7 +280,7 @@ struct DawarichView: View {
 
     static func km(_ value: Double) -> String {
         let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(value < 100 ? 1 : 0))
-        return value.formatted(format) + " km"
+        return value.formatted(format.locale(Locale(identifier: "de_DE"))) + " km"
     }
 }
 

@@ -121,15 +121,8 @@ struct UpscalerView: View {
         SurfaceCard {
             VStack(alignment: .leading, spacing: tokens.spacing.m) {
                 Kicker("Neuer Auftrag")
-                Picker("Faktor", selection: $options.scale) {
-                    Text("2×").tag(2)
-                    Text("4×").tag(4)
-                }
-                .pickerStyle(.segmented)
-                Picker("Modus", selection: $options.qualityMode) {
-                    ForEach(UpscalerAPI.QualityMode.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                GlassSelection("Faktor", selection: $options.scale, values: [2, 4]) { String($0) + "×" }
+                GlassSelection("Modus", selection: $options.qualityMode, values: UpscalerAPI.QualityMode.allCases) { $0.label }
                 HStack {
                     Picker("Modell", selection: $options.model) {
                         ForEach(UpscalerAPI.Model.allCases) { Text($0.label).tag($0) }
@@ -355,7 +348,7 @@ private struct PreviewTile: View {
             Text(label)
                 .font(tokens.typography.meta.weight(.bold))
                 .padding(.horizontal, 6).padding(.vertical, 2)
-                .background(.black.opacity(0.55), in: Capsule())
+                .glassEffect(.regular, in: .capsule)
                 .padding(6)
         }
         .frame(maxWidth: .infinity)

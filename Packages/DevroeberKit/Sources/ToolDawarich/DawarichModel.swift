@@ -12,7 +12,7 @@ public final class DawarichModel {
     public private(set) var hasKey: Bool
     private(set) var track = DawarichTrack()
     public var points: [DawarichAPI.Point] { track.points }
-    private(set) var journal: [JournalDay]?
+    private(set) var journal: Journal?
     var selectedDay: Date?
     private var pending: Task<Void, Never>?
     public private(set) var stats: DawarichAPI.Stats?
@@ -65,10 +65,13 @@ public final class DawarichModel {
         errorText = nil
     }
 
-    public func reload() async {
+    public func reload(automatic: Bool = false) async {
+        if automatic && isLoading { return }
+        let cached = automatic ? stats : nil
         pending?.cancel()
-        reset()
+        if !automatic { reset() }
         guard let key = store.load() else {
+            reset()
             hasKey = false
             isLoading = false
             return
@@ -76,12 +79,14 @@ public final class DawarichModel {
         isLoading = true
         let client = DawarichClient(toolURL: toolURL, apiKey: key)
         let interval = selectedDay.map { DawarichAPI.dayInterval($0) } ?? range.interval()
+
         let task = Task {
-            async let summary = client.stats()
+            async let summary = client.summary(cached)
             async let days = client.journal(in: interval)
             do {
                 let result = try await client.track(in: interval)
                 guard !Task.isCancelled else { return }
+                errorText = nil
                 track = result
                 unauthorized = false
             } catch {
