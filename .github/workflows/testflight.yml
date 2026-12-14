@@ -20,10 +20,12 @@ permissions:
 
 jobs:
   testflight:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Xcode 27 auswählen
+        run: bash scripts/select-xcode27.sh
 
       - name: API-Key bereitstellen
         env:

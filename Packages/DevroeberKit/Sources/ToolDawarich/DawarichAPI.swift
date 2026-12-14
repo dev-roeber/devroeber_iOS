@@ -44,7 +44,7 @@ public enum DawarichAPI {
             id = try c.decode(Int.self, forKey: .id)
             latitude = try Self.number(c, .latitude) ?? { throw DecodingError.dataCorruptedError(forKey: .latitude, in: c, debugDescription: "keine Breite") }()
             longitude = try Self.number(c, .longitude) ?? { throw DecodingError.dataCorruptedError(forKey: .longitude, in: c, debugDescription: "keine Länge") }()
-            timestamp = try Self.number(c, .timestamp) ?? 0
+            timestamp = try Self.number(c, .timestamp) ?? .nan
             velocity = try Self.number(c, .velocity)
             accuracy = try Self.number(c, .accuracy)
             battery = try Self.number(c, .battery)
@@ -102,8 +102,6 @@ public enum DawarichAPI {
 
     /// Höchstens so viele Punkte je Seite (Dawarich erlaubt bis 10 000).
     public static let pageSize = 2_000
-    /// Höchstens so viele Seiten je Abruf, damit 30 Tage auf dem iPhone flüssig bleiben.
-    public static let maxPages = 5
 
     /// API-Basis aus der Tool-URL (`https://dawarich.devroeber.de/` → `…/api/v1`).
     public static func base(from toolURL: URL) -> URL {
@@ -206,18 +204,29 @@ public struct DawarichClient: Sendable {
         try await get(DawarichAPI.statsURL(base: base), as: DawarichAPI.Stats.self).0
     }
 
-    /// Alle Punkte des Zeitraums, seitenweise bis `maxPages`. `truncated` = es gäbe noch mehr.
-    public func points(in interval: DateInterval) async throws -> (points: [DawarichAPI.Point], truncated: Bool) {
-        var all: [DawarichAPI.Point] = []
-        var page = 1
-        while page <= DawarichAPI.maxPages {
-            let (batch, response) = try await get(DawarichAPI.pointsURL(base: base, interval: interval, page: page),
-                                                  as: [DawarichAPI.Point].self)
-            all += batch
-            let totalPages = Int(response.value(forHTTPHeaderField: "X-Total-Pages") ?? "") ?? page
-            if page >= totalPages || batch.isEmpty { return (all, false) }
-            page += 1
+    func track(in interval: DateInterval) async throws -> DawarichTrack {
+        try await DawarichTrack.load { page in
+            let url = DawarichAPI.pointsURL(base: base, interval: interval, page: page)
+            let (batch, response) = try await get(url, as: [DawarichAPI.Point].self)
+            return (batch, response.value(forHTTPHeaderField: "X-Total-Pages").flatMap(Int.init))
         }
-        return (all, true)
+    }
+
+    func journal(in interval: DateInterval) async throws -> [JournalDay] {
+        let format = ISO8601DateFormatter()
+        let url = base.appendingPathComponent("timeline").appending(queryItems: [
+            URLQueryItem(name: "start_at", value: format.string(from: interval.start)),
+            URLQueryItem(name: "end_at", value: format.string(from: interval.end)),
+            URLQueryItem(name: "distance_unit", value: "km")
+        ])
+        return try await get(url, as: JournalResponse.self).0.days
+    }
+}
+
+extension DawarichAPI {
+    static func dayInterval(_ day: Date, now: Date = Date(), calendar: Calendar = .current) -> DateInterval {
+        let start = calendar.startOfDay(for: min(day, now))
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: start) ?? now
+        return DateInterval(start: start, end: min(now, tomorrow.addingTimeInterval(-1)))
     }
 }
