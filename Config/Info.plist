@@ -6,6 +6,11 @@
 	<!-- Diktat: Live-Diktat nimmt über das Mikrofon auf (PCM 16 kHz an /diktat/ws/live). -->
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Für Live-Diktate: Die Aufnahme wird an deinen Diktat-Dienst auf devroeber.de gesendet und dort transkribiert.</string>
+	<!-- Live-Diktat nimmt bei gesperrtem Bildschirm weiter auf (Live-Aktivität mit Stopp-Knopf). -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoadsInWebContent</key>

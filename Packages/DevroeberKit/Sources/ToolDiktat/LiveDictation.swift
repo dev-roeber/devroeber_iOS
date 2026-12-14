@@ -27,6 +27,7 @@ public final class LiveDictation {
     @ObservationIgnored private var socket: URLSessionWebSocketTask?
     @ObservationIgnored private var startedAt: Date?
     @ObservationIgnored private var clock: Task<Void, Never>?
+    @ObservationIgnored private let activity = DiktatLiveActivity()
 
     public init() {}
 
@@ -68,12 +69,19 @@ public final class LiveDictation {
             return
         }
         phase = .recording
-        startedAt = .now
+        let start = Date.now
+        startedAt = start
+        // Stopp aus der Live-Aktivität (Sperrbildschirm, Dynamic Island) ohne die App zu öffnen.
+        DiktatControl.stopHandler = { [weak self] in self?.stop() }
+        activity.start(language: language, startedAt: start)
         clock = Task { [weak self] in
+            var tick = 0
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(250))
                 guard let self, let start = self.startedAt else { return }
                 self.elapsed = Date.now.timeIntervalSince(start)
+                tick += 1
+                if tick % 4 == 0 { self.activity.update(level: self.level, text: self.text) }
             }
         }
     }
@@ -84,12 +92,14 @@ public final class LiveDictation {
         stopAudio()
         phase = .finishing
         statusText = "Wird gesichert …"
+        activity.finishing(duration: elapsed)
         socket?.send(.string(#"{"type":"stop"}"#)) { _ in }
     }
 
     /// Bricht ab und verwirft die Aufnahme.
     public func cancel() {
         stopAudio()
+        activity.dismiss()
         socket?.send(.string(#"{"type":"cancel"}"#)) { _ in }
         socket?.cancel(with: .normalClosure, reason: nil)
         socket = nil
@@ -103,6 +113,7 @@ public final class LiveDictation {
     }
 
     private func stopAudio() {
+        DiktatControl.stopHandler = nil
         streamer?.stop()
         streamer = nil
         clock?.cancel()
@@ -126,8 +137,10 @@ public final class LiveDictation {
                     self.stopAudio()
                     if self.phase == .finishing || self.dictationID != nil {
                         self.phase = .finished
+                        self.activity.end(.finished, duration: self.elapsed, text: self.text)
                     } else if self.phase != .idle {
                         self.phase = .failed("Verbindung getrennt: \(error.localizedDescription)")
+                        self.activity.end(.failed, duration: self.elapsed, text: self.text)
                     }
                 }
             }
@@ -155,6 +168,7 @@ public final class LiveDictation {
             }
             statusText = json["warning"] as? String
             phase = .finished
+            activity.end(.finished, duration: elapsed, text: text)
             socket?.cancel(with: .normalClosure, reason: nil)
             socket = nil
         default:
