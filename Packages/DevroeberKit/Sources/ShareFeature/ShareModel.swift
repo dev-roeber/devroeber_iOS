@@ -123,6 +123,7 @@ public final class ShareModel {
 
 /// Liest die Anhänge des Teilen-Blatts: Dateien werden in einen eigenen Temp-Ordner kopiert
 /// (die Originale gelten nur während des Rückrufs), Webadressen werden übernommen.
+@MainActor
 enum ShareLoader {
     static func content(from items: [NSExtensionItem]) async -> ShareContent {
         var content = ShareContent()
