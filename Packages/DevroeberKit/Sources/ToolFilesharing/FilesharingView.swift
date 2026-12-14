@@ -35,10 +35,7 @@ struct FilesharingView: View {
     var body: some View {
         ToolPage(descriptor: descriptor, context: context, taglines: ["Senden 10 GiB/Datei", "Empfangen 2 GiB"] + (model.loadedOnce ? [summary] : []) + quotaTagline,
                  telemetryNote: "\(model.uploads.count) Uploads") {
-                Picker("Ansicht", selection: $mode) {
-                    ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                GlassSelection("Ansicht", selection: $mode, values: Mode.allCases) { $0.rawValue }
 
                 if let error = model.errorText {
                     errorCard(error)

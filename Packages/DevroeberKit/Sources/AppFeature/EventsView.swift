@@ -27,10 +27,7 @@ struct EventsView: View {
                 PageHeader(kicker: "Mitteilungen · \(model.events.count) Ereignisse · \(model.events.filter(isWarning).count) Warnungen",
                            title: "Ereignisse",
                            subtitle: "beobachtet von der App, nicht vom Server")
-                Picker("Filter", selection: $filter) {
-                    ForEach(Filter.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                GlassSelection("Filter", selection: $filter, values: Filter.allCases) { $0.rawValue }
                 if shown.isEmpty {
                     SurfaceCard {
                         Text("keine Daten · noch kein Zustandswechsel beobachtet")
