@@ -10,6 +10,14 @@ public struct TelemetrySeries: Codable, Sendable, Hashable {
     public static let slotCount = 48
 
     public struct Slot: Codable, Sendable, Hashable {
+        // Optional for windows saved before the status breakdown was introduced.
+        var online: Int?
+        var degraded: Int?
+        var unknown: Int?
+        var stopped: Int?
+        var lastStatus: Int?
+        var lastDate: Date?
+        var lastLatency: Double?
         public var samples: Int = 0
         public var failures: Int = 0
         public var latencies: [Double] = []
@@ -23,12 +31,29 @@ public struct TelemetrySeries: Codable, Sendable, Hashable {
     static func slotIndex(_ date: Date) -> Int { Int((date.timeIntervalSince1970 / slotSeconds).rounded(.down)) }
 
     /// Nimmt einen Messpunkt auf und wirft Felder älter als 24 h weg.
-    public mutating func record(latencyMs: Double?, ok: Bool, at date: Date) {
+    public mutating func record(latencyMs: Double?, ok: Bool, at date: Date, tool: ToolHealth? = nil) {
         let index = Self.slotIndex(date)
         var slot = slots[index] ?? Slot()
         slot.samples += 1
         if !ok { slot.failures += 1 }
-        if let latencyMs, latencyMs >= 0 {
+        if let tool {
+            if tool.isStopped { slot.stopped = (slot.stopped ?? 0) + 1 }
+            else {
+                switch tool.level {
+                case .online: slot.online = (slot.online ?? 0) + 1
+                case .degraded: slot.degraded = (slot.degraded ?? 0) + 1
+                case .unknown: slot.unknown = (slot.unknown ?? 0) + 1
+                case .offline: break
+                }
+            }
+        }
+        let latencyMs = latencyMs.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
+        if date >= (slot.lastDate ?? .distantPast) {
+            slot.lastDate = date
+            slot.lastStatus = tool?.httpStatus
+            slot.lastLatency = latencyMs
+        }
+        if let latencyMs {
             slot.latencies.append(latencyMs)
             // Pro Feld höchstens 60 Werte behalten (Abfrage etwa alle 30 s).
             if slot.latencies.count > 60 { slot.latencies.removeFirst(slot.latencies.count - 60) }
@@ -90,7 +115,7 @@ public final class TelemetryStore {
     public func record(_ tools: [ToolHealth], at date: Date = Date()) {
         for tool in tools {
             var entry = series[tool.name] ?? TelemetrySeries()
-            entry.record(latencyMs: tool.latencyMs, ok: tool.level != .offline, at: date)
+            entry.record(latencyMs: tool.latencyMs, ok: tool.level != .offline, at: date, tool: tool)
             series[tool.name] = entry
         }
         if let data = try? JSONEncoder().encode(series) {
@@ -105,5 +130,50 @@ public final class TelemetryStore {
     public func clear() {
         series = [:]
         defaults.removeObject(forKey: key)
+    }
+}
+
+extension TelemetrySeries {
+    public struct Summary: Sendable {
+        public let samples: Int
+        public let failures: Int
+        public let measured: Int
+        public let fields: Int
+        public let latencies: Int
+        public let minimum: Double?
+        public let median: Double?
+        public let average: Double?
+        public let p95: Double?
+        public let maximum: Double?
+        public let lastDate: Date?
+        public let lastStatus: Int?
+        public let lastLatency: Double?
+        public let online: Int
+        public let degraded: Int
+        public let unknown: Int
+        public let stopped: Int
+        public let historical: Int
+    }
+
+    public func summary(now: Date, hours: Int = 24) -> Summary {
+        let span = window(now: now).suffix(min(24, max(1, hours)) * 2)
+        let recorded = span.compactMap { $0 }
+        let sorted = recorded.flatMap(\.latencies).filter(\.isFinite).sorted()
+        let n = sorted.count
+        let latest = recorded.last
+        let samples = recorded.reduce(0) { $0 + $1.samples }
+        let failures = recorded.reduce(0) { $0 + $1.failures }
+        let online = recorded.reduce(0) { $0 + ($1.online ?? 0) }
+        let degraded = recorded.reduce(0) { $0 + ($1.degraded ?? 0) }
+        let unknown = recorded.reduce(0) { $0 + ($1.unknown ?? 0) }
+        let stopped = recorded.reduce(0) { $0 + ($1.stopped ?? 0) }
+        return Summary(samples: samples, failures: failures, measured: recorded.count, fields: span.count,
+                       latencies: n, minimum: sorted.first,
+                       median: n == 0 ? nil : (sorted[(n - 1) / 2] + sorted[n / 2]) / 2,
+                       average: n == 0 ? nil : sorted.reduce(0, +) / Double(n),
+                       p95: n == 0 ? nil : sorted[Int(ceil(Double(n) * 0.95)) - 1],
+                       maximum: sorted.last, lastDate: latest?.lastDate, lastStatus: latest?.lastStatus,
+                       lastLatency: latest?.lastLatency, online: online, degraded: degraded, unknown: unknown,
+                       stopped: stopped, historical: max(0, samples - failures - online - degraded - unknown - stopped))
     }
 }

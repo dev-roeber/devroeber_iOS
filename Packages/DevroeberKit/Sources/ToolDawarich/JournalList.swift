@@ -21,7 +21,7 @@ struct JournalList: View {
                     SurfaceCard {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(place.id).font(.headline)
-                            Text("\(place.visits) Einträge · zuletzt \(dayTitle(place.last))")
+                            Text((place.visits == 1 ? "1 Eintrag" : "\(place.visits) Einträge") + " · zuletzt " + dayTitle(place.last))
                                 .font(.caption)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -90,10 +90,10 @@ private struct JournalDayCard: View {
     private func times(_ row: Journal.Row) -> String {
         let clock = Date.FormatStyle().hour().minute().locale(Locale(identifier: "de_DE"))
         let end = row.endsAtMidnight ? "24:00" : row.end.formatted(clock)
-        var text = row.start.formatted(clock) + " – " + end + " · " +
-            Duration.seconds(row.seconds.rounded()).formatted(.units(allowed: [.hours, .minutes]).locale(Locale(identifier: "de_DE")))
+        let duration = row.seconds < 60 ? "< 1 Min." : Duration.seconds(row.seconds.rounded()).formatted(.units(allowed: [.hours, .minutes]).locale(Locale(identifier: "de_DE")))
+        var text = row.start.formatted(clock) + " – " + end + " · " + duration
         if let distance = row.portionKm {
-            text += (row.partial ? " · ca. " : " · ") + DawarichView.km(distance)
+            text += (row.partial ? " · ca. " : " · ") + (distance < 0.1 ? "< 100 m" : DawarichView.km(distance))
         }
         return text
     }

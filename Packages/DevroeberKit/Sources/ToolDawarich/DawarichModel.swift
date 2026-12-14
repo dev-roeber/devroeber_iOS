@@ -13,6 +13,9 @@ public final class DawarichModel {
     private(set) var track = DawarichTrack()
     public var points: [DawarichAPI.Point] { track.points }
     private(set) var journal: Journal?
+    private(set) var fetch: FetchMetrics.Result?
+    private(set) var refreshed: Date?
+    private(set) var elapsed: Duration?
     var selectedDay: Date?
     private var pending: Task<Void, Never>?
     public private(set) var stats: DawarichAPI.Stats?
@@ -60,6 +63,9 @@ public final class DawarichModel {
     private func reset() {
         track = DawarichTrack()
         journal = nil
+        fetch = nil
+        refreshed = nil
+        elapsed = nil
         stats = nil
         loadedOnce = false
         errorText = nil
@@ -81,6 +87,7 @@ public final class DawarichModel {
         let interval = selectedDay.map { DawarichAPI.dayInterval($0) } ?? range.interval()
 
         let task = Task {
+            let start = ContinuousClock.now
             async let summary = client.summary(cached)
             async let days = client.journal(in: interval)
             do {
@@ -101,6 +108,11 @@ public final class DawarichModel {
                 journal = loadedDays
                 stats = loadedStats
             }
+            let measurements = await client.metrics.result
+            guard !Task.isCancelled else { return }
+            fetch = measurements
+            refreshed = Date()
+            elapsed = start.duration(to: .now)
             loadedOnce = true
             isLoading = false
         }
