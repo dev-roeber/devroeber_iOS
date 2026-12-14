@@ -68,7 +68,9 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
   ytdl, Diktat, KI-Chat, Upscaler, Filesharing (mittel zusätzlich Server Monitor, Windows-VM); das Widget misst
   selbst bei jeder Aktualisierung, unabhängig von der App, und zeigt an, wie viele der 48 Felder schon gemessen
   sind. Widget „Jobs“ (klein, Sperrbildschirm): laufende Aufträge aus ytdl, Diktat und Upscaler. Live-Aktivität für laufende ytdl-Aufträge (Sperrbildschirm, Dynamic Island);
-  die App aktualisiert sie nur, solange sie geöffnet ist und Fortschritt empfängt (kein Push). Das Widget liest die
+  die App aktualisiert sie nur, solange sie geöffnet ist und Fortschritt empfängt (kein Push). Live-Aktivität für ein
+  laufendes Live-Diktat: Dauer, Pegel, letzte Wörter und ein Stopp-Knopf, der die Aufnahme beendet, ohne die App zu
+  öffnen. Dank Hintergrundmodus Audio nimmt das Diktat auch bei gesperrtem Bildschirm weiter auf. Das Widget liest die
   Anmeldung aus einer geteilten Schlüsselbund-Gruppe; vorhandene Anmeldedaten übernimmt die App beim ersten Start.
 - Diktat-Zusammenfassung auf dem Gerät (Apple Intelligence, nur auf Geräten mit Apple Intelligence) und
   Siri/Kurzbefehle „Serverstatus“, „Link mit ytdl laden“ (startet den Download direkt, auch aus dem Teilen-Menü),
@@ -79,7 +81,7 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 
 ```
 App/                       @main + Assets (Xcode-Ordner wird automatisch synchronisiert)
-Widgets/                   Widget-Erweiterung (Target DevroeberWidgets, de.roeber.devroeber.widgets): Status-Widget, ytdl-Live-Aktivität
+Widgets/                   Widget-Erweiterung (Target DevroeberWidgets, de.roeber.devroeber.widgets): Status-Widget, Live-Aktivitäten ytdl und Diktat
 Config/                    Shared.xcconfig (Version, Deployment-Target), Info.plist-Ergänzungen, ExportOptions.plist,
                            Devroeber.entitlements (WeatherKit, CloudKit, geteilte Schlüsselbund-Gruppe),
                            Widgets-Info.plist, Widgets.entitlements

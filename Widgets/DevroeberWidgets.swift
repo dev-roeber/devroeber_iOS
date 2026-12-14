@@ -1,12 +1,13 @@
 import WidgetKit
 import SwiftUI
 import ActivityKit
+import AppIntents
 import Core
 import ToolKit
 import DesignSystem
 
 // Widget-Erweiterung (Design Abschnitt 7): Status-Widget für Sperr- und Home-Bildschirm
-// und die Live-Aktivität für laufende ytdl-Aufträge.
+// und die Live-Aktivitäten für laufende ytdl-Aufträge und Live-Diktate.
 
 @main
 struct DevroeberWidgets: WidgetBundle {
@@ -20,6 +21,7 @@ struct DevroeberWidgets: WidgetBundle {
         RackWidget()
         JobsWidget()
         YtdlLiveActivity()
+        DiktatActivityWidget()
     }
 }
 
@@ -666,5 +668,120 @@ struct YtdlLiveActivity: Widget {
 
     private func detail(_ state: YtdlActivityAttributes.ContentState) -> String {
         [state.speed, state.eta.map { "ETA \($0)" }].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+// MARK: - Live-Aktivität Diktat (Ausbauidee 25)
+
+/// Laufende Live-Aufnahme: Pegel, Dauer, letzte Wörter; Stopp ohne die App zu öffnen.
+struct DiktatActivityWidget: Widget {
+    typealias State = DiktatActivityAttributes.ContentState
+
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: DiktatActivityAttributes.self) { context in
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("DIKTAT · U6").font(.caption2.weight(.semibold)).tracking(1).foregroundStyle(Schaltwerk.gold)
+                    Spacer()
+                    phaseLabel(context.state)
+                }
+                HStack(spacing: 12) {
+                    duration(context.state)
+                        .font(.system(.title, design: .monospaced).weight(.bold))
+                        .foregroundStyle(context.state.phase == .recording ? Schaltwerk.cyan : Schaltwerk.text)
+                    LevelMeter(level: context.state.level, active: context.state.phase == .recording)
+                        .frame(height: 22)
+                    if context.state.phase == .recording {
+                        Button(intent: StopDiktatIntent()) {
+                            Label("Stopp", systemImage: "stop.fill").font(.subheadline.weight(.semibold))
+                        }
+                        .tint(Schaltwerk.coral)
+                    }
+                }
+                if let snippet = context.state.snippet {
+                    Text(snippet).font(.footnote).foregroundStyle(Schaltwerk.muted).lineLimit(2)
+                }
+            }
+            .padding()
+            .activityBackgroundTint(Schaltwerk.ground)
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Label("Diktat", systemImage: "mic.fill").font(.caption.weight(.semibold)).foregroundStyle(Schaltwerk.gold)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    duration(context.state).font(Schaltwerk.mono(13)).foregroundStyle(Schaltwerk.cyan)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 10) {
+                            LevelMeter(level: context.state.level, active: context.state.phase == .recording)
+                                .frame(height: 18)
+                            if context.state.phase == .recording {
+                                Button(intent: StopDiktatIntent()) {
+                                    Image(systemName: "stop.fill")
+                                }
+                                .tint(Schaltwerk.coral)
+                            } else {
+                                phaseLabel(context.state)
+                            }
+                        }
+                        if let snippet = context.state.snippet {
+                            Text(snippet).font(.caption).foregroundStyle(Schaltwerk.muted).lineLimit(1)
+                        }
+                    }
+                }
+            } compactLeading: {
+                Image(systemName: context.state.phase == .recording ? "mic.fill" : "waveform")
+                    .foregroundStyle(context.state.phase == .recording ? Schaltwerk.coral : Schaltwerk.mint)
+            } compactTrailing: {
+                duration(context.state).font(Schaltwerk.mono(11)).frame(maxWidth: 44)
+            } minimal: {
+                Image(systemName: context.state.phase == .recording ? "mic.fill" : "checkmark")
+                    .foregroundStyle(context.state.phase == .recording ? Schaltwerk.coral : Schaltwerk.mint)
+            }
+        }
+    }
+
+    /// Während der Aufnahme zählt das System die Dauer selbst hoch, danach steht die Endzeit.
+    @ViewBuilder
+    private func duration(_ state: State) -> some View {
+        if state.phase == .recording {
+            Text(timerInterval: state.startedAt...Date.distantFuture, countsDown: false)
+                .monospacedDigit()
+        } else {
+            Text(DiktatActivityText.duration(state.duration ?? 0))
+        }
+    }
+
+    @ViewBuilder
+    private func phaseLabel(_ state: State) -> some View {
+        switch state.phase {
+        case .recording: Text("nimmt auf").font(.caption).foregroundStyle(Schaltwerk.coral)
+        case .finishing: Text("wird gesichert …").font(.caption).foregroundStyle(Schaltwerk.amber)
+        case .finished: Text("gesichert").font(.caption).foregroundStyle(Schaltwerk.mint)
+        case .failed: Text("abgebrochen").font(.caption).foregroundStyle(Schaltwerk.coral)
+        }
+    }
+}
+
+/// Zehn Segmente wie eine Pegel-LED-Kette.
+private struct LevelMeter: View {
+    let level: Double
+    let active: Bool
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(0..<10, id: \.self) { index in
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(color(index))
+                    .opacity(active && Double(index) < level * 10 ? 1 : 0.18)
+            }
+        }
+        .accessibilityLabel("Pegel \(Int(level * 100)) Prozent")
+    }
+
+    private func color(_ index: Int) -> Color {
+        index >= 8 ? Schaltwerk.coral : index >= 6 ? Schaltwerk.amber : Schaltwerk.mint
     }
 }
