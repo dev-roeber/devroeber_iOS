@@ -5,4 +5,4 @@
 MARKETING_VERSION = 0.1.0
 // Lokaler Standardwert. Der TestFlight-Workflow setzt die Build-Nummer beim Archivieren (100 + Laufnummer).
 CURRENT_PROJECT_VERSION = 1
-IPHONEOS_DEPLOYMENT_TARGET = 26.0
+IPHONEOS_DEPLOYMENT_TARGET = 27.0

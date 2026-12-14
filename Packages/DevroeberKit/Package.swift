@@ -15,7 +15,7 @@ import PackageDescription
 //   Core         – API-Client, Login, Keychain, Modelle (ohne UI)
 let package = Package(
     name: "DevroeberKit",
-    platforms: [.iOS(.v26)],
+    platforms: [.iOS("27.0")],
     products: [
         .library(name: "AppFeature", targets: ["AppFeature"]),
         // Für die Widget-Erweiterung: nur API-Client und Modelle, ohne UI-Schichten.
