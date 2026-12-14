@@ -25,6 +25,7 @@ public struct ToolPage<Content: View, Actions: View>: View {
     let telemetryNote: String?
     let content: Content
     let actions: Actions
+    let compactControls: Bool
     @State private var control: ToolControlModel
     @State private var showInfo = false
     @Environment(\.designTokens) private var tokens
@@ -36,6 +37,7 @@ public struct ToolPage<Content: View, Actions: View>: View {
     ///   - telemetryNote: Zusatz rechts in der Telemetrie-Kopfzeile, z. B. „2 Jobs“.
     public init(descriptor: ToolDescriptor, context: ToolContext, taglines: [String] = [],
                 status: ToolPageStatus? = nil, telemetryNote: String? = nil,
+                compactControls: Bool = false,
                 @ViewBuilder content: () -> Content, @ViewBuilder actions: () -> Actions) {
         self.descriptor = descriptor
         self.context = context
@@ -44,6 +46,7 @@ public struct ToolPage<Content: View, Actions: View>: View {
         self.telemetryNote = telemetryNote
         self.content = content()
         self.actions = actions()
+        self.compactControls = compactControls
         _control = State(initialValue: ToolControlModel(api: context.api, descriptor: descriptor))
     }
 
@@ -61,6 +64,7 @@ public struct ToolPage<Content: View, Actions: View>: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    if compactControls { Section { actions } }
                     Button("Signalweg und Zonen", systemImage: "point.topleft.down.to.point.bottomright.curvepath") {
                         showInfo = true
                     }
@@ -80,7 +84,7 @@ public struct ToolPage<Content: View, Actions: View>: View {
         }
         .sheet(isPresented: $showInfo) { ToolInfoSheet(descriptor: descriptor) }
         .safeAreaInset(edge: .bottom) {
-            ToolActionBar { actions }
+            if !compactControls { ToolActionBar { actions } }
         }
         .task { await control.refresh() }
         .task(id: isDown) {
@@ -137,7 +141,7 @@ public struct ToolPage<Content: View, Actions: View>: View {
 
     @ViewBuilder
     private var signalPath: some View {
-        if let path = descriptor.wiring?.path {
+        if !compactControls, let path = descriptor.wiring?.path {
             SurfaceCard(padding: tokens.spacing.m) {
                 SignalPathView(hops: path, active: resolvedStatus.level == .online)
             }

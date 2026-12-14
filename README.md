@@ -35,7 +35,7 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 - KI-Chat, n8n, Shadowbroker, Browser Runner und PhoneBox: native Status- und Steuerseite (Zustand, Antwortzeit,
   HTTP-Status, Signalweg, Steuerung für Admins, soweit das Dashboard sie kennt; PhoneBox hat keine). Die
   Weboberfläche öffnet nur auf Wunsch („Weboberfläche öffnen“). Beendete Tools zeigt die App grau statt grün.
-- Dawarich nativ im Lesemodus. Heute, 7 oder 30 Tage sowie einzelne Kalendertage,
+- Dawarich nativ im Lesemodus. [Live, Kalender und Zeiträume bis zu einem Jahr](docs/U5.md),
   Vollbildkarte mit Zentrierung, GPS-Streckenschätzung, Punktzahl, letzter Punkt und Statistik.
   Das Tagesjournal zeigt Aufenthalte und Wege mit aufklappbaren Details und Kartenausschnitten.
   U5 lädt alle Seiten des Zeitraums und reduziert nur die Kartendarstellung. Persönlicher

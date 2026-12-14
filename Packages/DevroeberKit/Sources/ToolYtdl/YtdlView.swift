@@ -123,10 +123,7 @@ struct YtdlView: View {
                     .buttonStyle(.glass)
                     .accessibilityLabel("Einfügen")
                 }
-                Picker("Art", selection: $mode) {
-                    ForEach(YtdlAPI.Mode.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                GlassSelection("Art", selection: $mode, values: YtdlAPI.Mode.allCases) { $0.label }
                 .onChange(of: mode) { quality = nil }
                 HStack {
                     Picker("Qualität", selection: $quality) {

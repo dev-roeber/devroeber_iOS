@@ -72,11 +72,7 @@ struct DictationDetailView: View {
             .foregroundStyle(tokens.palette.text)
         Text(meta(d)).font(tokens.typography.meta).foregroundStyle(tokens.palette.textMuted)
         if d.textClean != nil {
-            Picker("Fassung", selection: $showClean) {
-                Text("Original").tag(false)
-                Text("KI-Fassung").tag(true)
-            }
-            .pickerStyle(.segmented)
+            GlassSelection("Fassung", selection: $showClean, values: [false, true]) { $0 ? "KI-Fassung" : "Original" }
             .onChange(of: showClean) { _, clean in text = (clean ? d.textClean : d.textRaw) ?? "" }
         }
         if let busy {

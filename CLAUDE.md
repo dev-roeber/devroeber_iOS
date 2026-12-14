@@ -1,3 +1,12 @@
+## 14. Dezember 2026 · ChatGPT (Codex) nach b439763
+
+Diese Ergänzung ersetzt die Bedienungsbeschreibung von Build 136. Die Mindestversion bleibt iOS 27. Die tatsächliche Buildnummer vergibt GitHub Actions.
+
+- U5 bleibt lesend. Die vier Ansichten teilen Zeitfilter und Daten. Die Statistik zeigt kontoweite Serverwerte. Signalweg, Neuladen und Entfernen des Keys sind im Menü. Zum Aktualisieren lässt sich die Seite herunterziehen.
+- Live zeigt die letzte Stunde im Vordergrund mit einer Pause von 30 Sekunden nach jeder Abfrage. Die Quelle ist der Server. Die App fordert keine Standortberechtigung an. Verlaufsgrenzen, GPS-Heuristiken, Testplan und Quellen stehen in [U5](docs/U5.md).
+- Die gemeinsame Liquid-Glass-Auswahl liegt im DesignSystem. Navigation, Menüs und Toolbar verwenden native Systemstile. Inhaltskarten, Diagramme und Listen behalten ihre kontrastreichen Flächen.
+- Bei der nächsten Geräteprüfung auch große Schrift, reduzierte Transparenz, mehrtägige Aufenthalte, einen langen Zeitraum mit vielen Punkten und Live nach App-Wechsel überprüfen.
+
 # Übergabe von ChatGPT an Claude · 13. Dezember 2026
 
 **ChatGPT (Codex) hat nach dem bisherigen Claude-Stand 447c16a (PR #32) die Arbeiten an U5 und der iOS-Mindestversion übernommen.** Die native Dawarich-Grundlage stammt aus PR #31. Vor dem Fortsetzen bitte den aktuellen Git-Stand sowie die CI-Ergebnisse des jeweiligen Commits prüfen.

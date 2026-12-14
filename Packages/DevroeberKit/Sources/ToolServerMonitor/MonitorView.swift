@@ -34,10 +34,7 @@ struct MonitorView: View {
                 if let summary = model.summary {
                     overview(summary)
                     historyCard
-                    Picker("Bereich", selection: $model.section) {
-                        ForEach(MonitorModel.Section.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
+                    GlassSelection("Bereich", selection: $model.section, values: MonitorModel.Section.allCases) { $0.rawValue }
                     .onChange(of: model.section) { Task { await model.refreshSection() } }
                     sectionContent(summary)
                 } else if model.failure == nil {
@@ -135,10 +132,7 @@ struct MonitorView: View {
                     Spacer()
                     if model.historyLoading { ProgressView().controlSize(.mini) }
                 }
-                Picker("Zeitraum", selection: $model.historyRange) {
-                    ForEach(MonitorHistory.Range.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                GlassSelection("Zeitraum", selection: $model.historyRange, values: MonitorHistory.Range.allCases) { $0.rawValue }
                 .onChange(of: model.historyRange) { Task { await model.loadHistory() } }
                 if model.cpuHistory.count < 2 {
                     Text("Sammle Messwerte …").font(tokens.typography.meta).foregroundStyle(tokens.palette.textMuted)
@@ -237,11 +231,7 @@ struct MonitorView: View {
                     detail: container.image, trailing: container.status ?? container.state ?? "")
             }
         case .processes:
-            Picker("Sortierung", selection: $model.processSort) {
-                Text("CPU").tag("cpu")
-                Text("RAM").tag("memory")
-            }
-            .pickerStyle(.segmented)
+            GlassSelection("Sortierung", selection: $model.processSort, values: ["cpu", "memory"]) { $0 == "cpu" ? "CPU" : "RAM" }
             .onChange(of: model.processSort) { Task { await model.refreshSection() } }
             listCard(model.processes) { process in
                 row(level: nil, title: process.name, detail: "\(process.pid) · \(process.user ?? "?")",

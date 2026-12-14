@@ -5,6 +5,7 @@ struct DawarichTrack: Sendable {
     private(set) var points: [Point] = []
     private(set) var lines: [[Point]] = []
     private(set) var distanceKm = 0.0
+    private(set) var filtered = Movement()
     private(set) var rejected = 0
 
     enum PageError: LocalizedError {
@@ -49,6 +50,7 @@ struct DawarichTrack: Sendable {
                 && $0.timestamp.isFinite
         }.sorted { ($0.timestamp, $0.id) < ($1.timestamp, $1.id) }
         rejected = raw.count - points.count
+        filtered = Movement(points)
         // Nur die Zeichnung ausdünnen. Jede Messung zählt für die GPS-Strecke.
         let step = max(1, (points.count + 4999) / 5000)
         var segment = [Point]()
@@ -89,11 +91,17 @@ struct JournalEntry: Decodable, Sendable {
     let status: String?
     let started_at: String
     let ended_at: String
-    let day_started_at: String?
+    let visit_id: Int?
+    let track_id: Int?
     let distance: Double?
 
-    var start: Date? { ISO8601DateFormatter().date(from: started_at) }
-    var end: Date? { ISO8601DateFormatter().date(from: ended_at) }
+    var start: Date? { Self.parse(started_at) }
+    var end: Date? { Self.parse(ended_at) }
+
+    private static func parse(_ text: String) -> Date? {
+        (try? Date(text, strategy: .iso8601)) ??
+        (try? Date(text, strategy: .iso8601.time(includingFractionalSeconds: true)))
+    }
 
     func points(in track: DawarichTrack) -> [DawarichAPI.Point] {
         guard let start, let end else { return [] }

@@ -88,11 +88,21 @@ public enum DawarichAPI {
 
     /// Zeitraum der Spur.
     public enum Range: String, CaseIterable, Identifiable, Sendable {
-        case today = "Heute", week = "7 Tage", month = "30 Tage"
+        case live = "Live", today = "Heute", yesterday = "Gestern", week = "7 Tage", month = "30 Tage"
+        case quarter = "90 Tage", half = "180 Tage", year = "1 Jahr"
         public var id: String { rawValue }
 
         public func interval(now: Date = Date(), calendar: Calendar = .current) -> DateInterval {
             switch self {
+            case .live: return DateInterval(start: now.addingTimeInterval(-3600), end: now)
+            case .yesterday:
+                let midnight = calendar.startOfDay(for: now)
+                return DateInterval(start: calendar.date(byAdding: .day, value: -1, to: midnight)!,
+                                    end: midnight.addingTimeInterval(-1))
+            case .quarter, .half, .year:
+                let start = calendar.date(byAdding: self == .year ? .year : .day,
+                                          value: self == .year ? -1 : (self == .half ? -180 : -90), to: now)!
+                return DateInterval(start: start, end: now)
             case .today: return DateInterval(start: calendar.startOfDay(for: now), end: now)
             case .week: return DateInterval(start: now.addingTimeInterval(-7 * 86_400), end: now)
             case .month: return DateInterval(start: now.addingTimeInterval(-30 * 86_400), end: now)
@@ -101,7 +111,7 @@ public enum DawarichAPI {
     }
 
     /// Höchstens so viele Punkte je Seite (Dawarich erlaubt bis 10 000).
-    public static let pageSize = 2_000
+    public static let pageSize = 5_000
 
     /// API-Basis aus der Tool-URL (`https://dawarich.devroeber.de/` → `…/api/v1`).
     public static func base(from toolURL: URL) -> URL {
@@ -212,7 +222,17 @@ public struct DawarichClient: Sendable {
         }
     }
 
-    func journal(in interval: DateInterval) async throws -> [JournalDay] {
+    func journal(in interval: DateInterval) async throws -> Journal {
+        var entries = [JournalEntry]()
+        for window in Journal.windows(interval) {
+            try Task.checkCancellation()
+            entries += try await fetchDays(window).flatMap(\.entries)
+        }
+        try Task.checkCancellation()
+        return Journal(entries, interval: interval)
+    }
+
+    private func fetchDays(_ interval: DateInterval) async throws -> [JournalDay] {
         let format = ISO8601DateFormatter()
         let url = base.appendingPathComponent("timeline").appending(queryItems: [
             URLQueryItem(name: "start_at", value: format.string(from: interval.start)),
@@ -228,5 +248,12 @@ extension DawarichAPI {
         let start = calendar.startOfDay(for: min(day, now))
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: start) ?? now
         return DateInterval(start: start, end: min(now, tomorrow.addingTimeInterval(-1)))
+    }
+}
+
+extension DawarichClient {
+    func summary(_ cached: DawarichAPI.Stats?) async throws -> DawarichAPI.Stats {
+        if let cached { return cached }
+        return try await stats()
     }
 }
