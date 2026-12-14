@@ -71,9 +71,7 @@ public final class DiktatModel {
         isUploading = true
         defer { isUploading = false }
         do {
-            let data = try Data(contentsOf: url, options: .mappedIfSafe)
-            _ = try await api.send(DiktatAPI.upload(filename: url.lastPathComponent, data: data,
-                                                    speakers: speakers, language: language))
+            try await DiktatAPI.uploadFile(api: api, fileAt: url, speakers: speakers, language: language)
             await reload()
         } catch {
             errorText = error.localizedDescription

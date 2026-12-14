@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Gemeinsame Schlüsselbund-Gruppe mit der App: Die Teilen-Erweiterung meldet sich mit den Zugangsdaten der App an. -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)de.roeber.devroeber.shared</string>
+	</array>
+</dict>
+</plist>

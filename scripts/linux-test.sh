@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Testet die UI-freie Logik (Core, ToolKit, ToolDawarich) unter Linux mit Swift 6.2.
+# Testet die UI-freie Logik (Core, ToolKit, ToolDawarich, ShareFeature-Logik) unter Linux mit Swift 6.2.
 # Lokal:  docker run --rm -v "$PWD/Packages/DevroeberKit":/pkg -v "$PWD/scripts":/scripts -w /pkg swift:6.2 bash /scripts/linux-test.sh
 set -euo pipefail
 work=$(mktemp -d)
@@ -14,6 +14,8 @@ let package = Package(name: "LinuxCheck", targets: [
     .target(name: "ToolDawarich"),
     .testTarget(name: "ToolDawarichTests", dependencies: ["ToolDawarich"]),
     .target(name: "ToolKit", dependencies: ["Core"]),
+    .target(name: "ShareFeature"),
+    .testTarget(name: "ShareFeatureTests", dependencies: ["ShareFeature"]),
     .testTarget(name: "CoreTests", dependencies: ["Core"]),
     .testTarget(name: "ToolKitTests", dependencies: ["ToolKit"]),
 ])

@@ -9,6 +9,7 @@ import PackageDescription
 //   WebTools     – generisches Web-Modul (WKWebView) für alle Tools ohne native Umsetzung
 //   Tool…        – je natives Tool ein eigenes Target (ToolFilesharing, …)
 //   AppleIntelligence – Sprachmodell auf dem Gerät (Foundation Models), z. B. Diktat zusammenfassen
+//   ShareFeature – Teilen-Erweiterung (Inhalt lesen, an Tools senden)
 //   AppleServices – Prüfungen für WeatherKit/CloudKit (Apple Karten braucht nichts)
 //   ToolKit      – ToolModule-Protokoll, Factory, Registry, Tool-Katalog
 //   DesignSystem – Designsystem „Schaltwerk“: Tokens, Schriften, Bausteine
@@ -23,6 +24,8 @@ let package = Package(
         // Widget: Bauteil-Nummern (ToolWiring) und Schriften „Schaltwerk“.
         .library(name: "ToolKit", targets: ["ToolKit"]),
         .library(name: "DesignSystem", targets: ["DesignSystem"]),
+        // Teilen-Erweiterung: Ziele Filesharing, Upscaler, Diktat, ytdl.
+        .library(name: "ShareFeature", targets: ["ShareFeature"]),
     ],
     targets: [
         .target(name: "Core"),
@@ -38,6 +41,7 @@ let package = Package(
         .target(name: "ToolDawarich", dependencies: ["Core", "ToolKit", "DesignSystem", "ToolChrome"]),
         .target(name: "WebTools", dependencies: ["Core", "ToolKit", "DesignSystem", "ToolChrome", "AppleIntelligence"]),
         .target(name: "AppleServices"),
+        .target(name: "ShareFeature", dependencies: ["Core", "DesignSystem", "ToolFilesharing", "ToolYtdl", "ToolUpscaler", "ToolDiktat"]),
         .target(name: "AppFeature", dependencies: ["Core", "ToolKit", "DesignSystem", "ToolChrome", "WebTools", "AppleServices", "ToolFilesharing", "ToolYtdl", "ToolUpscaler", "ToolDiktat", "ToolServerMonitor", "ToolDawarich"]),
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
         .testTarget(name: "ToolKitTests", dependencies: ["ToolKit"]),
@@ -48,5 +52,6 @@ let package = Package(
         .testTarget(name: "ToolDiktatTests", dependencies: ["ToolDiktat"]),
         .testTarget(name: "ToolServerMonitorTests", dependencies: ["ToolServerMonitor"]),
         .testTarget(name: "ToolDawarichTests", dependencies: ["ToolDawarich"]),
+        .testTarget(name: "ShareFeatureTests", dependencies: ["ShareFeature"]),
     ]
 )

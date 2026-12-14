@@ -99,34 +99,26 @@ public final class UpscalerModel {
             return
         }
 
-        var uploadID: String?
         do {
-            let handle = try FileHandle(forReadingFrom: url)
-            defer { try? handle.close() }
-            let start = try await api.send(UpscalerAPI.startUpload(filename: url.lastPathComponent, size: size))
-            uploadID = start.uploadId
-            var offset = start.offset
-            while offset < size {
-                try handle.seek(toOffset: UInt64(offset))
-                let length = Int(min(UpscalerAPI.chunkSize, size - offset))
-                let data = try handle.read(upToCount: length) ?? Data()
-                guard !data.isEmpty else { throw APIError.transport("Datei konnte nicht gelesen werden.") }
-                let snapshot = try await api.send(UpscalerAPI.chunk(uploadID: start.uploadId, offset: offset,
-                                                                    data: data, total: size))
-                offset = snapshot.offset
-                let sent = snapshot.offset
-                update { $0.sentBytes = sent }
-            }
-            _ = try await api.send(UpscalerAPI.completeUpload(start.uploadId))
-            update { $0.phase = .creating }
-            _ = try await api.send(UpscalerAPI.createJob(uploadID: start.uploadId, mediaType: mediaType, options: options))
+            try await UpscalerAPI.upload(api: api, fileAt: url, mediaType: mediaType, options: options,
+                                         progress: { [weak self] sent in await self?.setSent(sent, for: localID) },
+                                         onCreating: { [weak self] in await self?.setCreating(localID) })
             uploads.removeAll { $0.id == localID }
             await reload()
             startLive()
         } catch {
-            if let uploadID { _ = try? await api.send(UpscalerAPI.cancelUpload(uploadID)) }
             update { $0.phase = .failed(error.localizedDescription) }
         }
+    }
+
+    private func setSent(_ sent: Int64, for id: Upload.ID) {
+        guard let index = uploads.firstIndex(where: { $0.id == id }) else { return }
+        uploads[index].sentBytes = sent
+    }
+
+    private func setCreating(_ id: Upload.ID) {
+        guard let index = uploads.firstIndex(where: { $0.id == id }) else { return }
+        uploads[index].phase = .creating
     }
 
     public func dismiss(_ upload: Upload) {
@@ -196,7 +188,7 @@ public final class UpscalerModel {
     }
 
     /// HEIC/HEIF (iPhone-Standard) wandelt die App vorab in JPEG um, weil der Dienst Fotos mit Pillow öffnet.
-    static func convertHEICIfNeeded(_ url: URL) -> URL? {
+    public static func convertHEICIfNeeded(_ url: URL) -> URL? {
         #if canImport(UIKit)
         let ext = url.pathExtension.lowercased()
         guard ext == "heic" || ext == "heif",

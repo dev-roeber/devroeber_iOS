@@ -188,3 +188,13 @@ extension CharacterSet {
         return set
     }()
 }
+
+extension DiktatAPI {
+    /// Lädt eine Audiodatei zum Transkribieren hoch (multipart, im Speicher gemappt).
+    /// Genutzt von der Diktat-Seite und der Teilen-Erweiterung.
+    /// - Parameters: speakers „auto“ (Sprecher erkennen) oder „off“; language „de“ oder „en“.
+    public static func uploadFile(api: APIClient, fileAt url: URL, speakers: String, language: String) async throws {
+        let data = try Data(contentsOf: url, options: .mappedIfSafe)
+        _ = try await api.send(upload(filename: url.lastPathComponent, data: data, speakers: speakers, language: language))
+    }
+}
