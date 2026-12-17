@@ -77,12 +77,17 @@ Auslieferung ohne Mac: GitHub → GitHub Actions (macOS-Runner) → TestFlight. 
 - Diktat-Zusammenfassung auf dem Gerät (Apple Intelligence, nur auf Geräten mit Apple Intelligence) und
   Siri/Kurzbefehle „Serverstatus“, „Link mit ytdl laden“ (startet den Download direkt, auch aus dem Teilen-Menü),
   „Tool öffnen“ (z. B. „Öffne Diktat in devroeber“) und „Laufende Jobs“ (ytdl, Diktat, Upscaler).
+- Teilen-Erweiterung „devroeber“ im Teilen-Menü jeder App: Webadresse → ytdl (Video oder MP3); Dateien → Filesharing-Link
+  (7 Tage, Link landet in der Zwischenablage); Fotos/Videos → Upscaler (4×, HEIC wird zu JPEG); Audio/Video → Diktat
+  (Deutsch, Sprecher erkennen). Anmeldung über die geteilte Schlüsselbund-Gruppe; das Fenster muss bis zum Ende des
+  Uploads offen bleiben (Hintergrund-Uploads folgen).
 - Keine Serveränderungen nötig.
 
 ## Aufbau
 
 ```
 App/                       @main + Assets (Xcode-Ordner wird automatisch synchronisiert)
+Share/                     Teilen-Erweiterung (Target DevroeberShare, de.roeber.devroeber.share), Oberfläche im Paket ShareFeature
 Widgets/                   Widget-Erweiterung (Target DevroeberWidgets, de.roeber.devroeber.widgets): Status-Widget, Live-Aktivitäten ytdl und Diktat
 Config/                    Shared.xcconfig (Version, Deployment-Target), Info.plist-Ergänzungen, ExportOptions.plist,
                            Devroeber.entitlements (WeatherKit, CloudKit, geteilte Schlüsselbund-Gruppe),
@@ -95,6 +100,7 @@ Packages/DevroeberKit/     gesamte Logik als Swift Package
   ToolUpscaler  nativer Upscaler (API: /upscaler/api/uploads|jobs|gpu|pc/status)
   ToolServerMonitor nativer Server Monitor (API: Tailnet :8452 /server/api/v1/*)
   ToolDawarich       natives Dawarich (nur Anzeige, API-Key im Schlüsselbund)
+  ShareFeature       Teilen-Erweiterung: Inhalt lesen, an Filesharing/Upscaler/Diktat/ytdl senden
   ToolDiktat    natives Diktat (API: /diktat/api/upload|jobs|dictations, WS /diktat/ws/live)
   ToolKit       ToolModule-Protokoll, Factory, Registry, Tool-Katalog, Verdrahtung je Tool
   ToolChrome    Rahmen jeder Tool-Seite (Kopf, Signalweg, Telemetrie, Aktionsleiste), Dienststeuerung

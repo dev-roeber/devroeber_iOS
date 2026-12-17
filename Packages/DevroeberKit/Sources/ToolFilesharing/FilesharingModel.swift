@@ -87,34 +87,21 @@ public final class FilesharingModel {
             return
         }
 
-        var uploadID: String?
         do {
-            let handle = try FileHandle(forReadingFrom: url)
-            defer { try? handle.close() }
-            let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?
-                .timeIntervalSince1970 ?? 0
-            let start = try await api.send(FilesharingAPI.startUpload(.init(
-                filename: filename, size_bytes: size, expires_in_days: retentionDays,
-                max_downloads: maxDownloads, resume_key: "ios:\(filename):\(size):\(Int(modified))")))
-            uploadID = start.uploadId
-            let done = Set(start.receivedChunks)
-            let count = FilesharingAPI.chunkCount(size: size, chunkSize: start.chunkSize)
-            for index in 0..<count {
-                let range = FilesharingAPI.chunkRange(index: index, size: size, chunkSize: start.chunkSize)
-                if !done.contains(index) {
-                    try handle.seek(toOffset: UInt64(range.lowerBound))
-                    let data = try handle.read(upToCount: Int(range.count)) ?? Data()
-                    _ = try await api.send(FilesharingAPI.chunk(uploadID: start.uploadId, index: index, data: data))
-                }
-                update { $0.sentBytes = range.upperBound }
+            let link = try await FilesharingAPI.upload(api: api, fileAt: url, retentionDays: retentionDays,
+                                                       maxDownloads: maxDownloads) { [weak self] sent in
+                await self?.setSent(sent, for: localID)
             }
-            let result = try await api.send(FilesharingAPI.completeUpload(start.uploadId))
-            update { $0.phase = .done(url: result.url) }
+            update { $0.phase = .done(url: link) }
             await reload()
         } catch {
-            if let uploadID { _ = try? await api.send(FilesharingAPI.cancelUpload(uploadID)) }
             update { $0.phase = .failed(error.localizedDescription) }
         }
+    }
+
+    private func setSent(_ sent: Int64, for id: Upload.ID) {
+        guard let index = uploads.firstIndex(where: { $0.id == id }) else { return }
+        uploads[index].sentBytes = sent
     }
 
     public func dismissUpload(_ upload: Upload) {
