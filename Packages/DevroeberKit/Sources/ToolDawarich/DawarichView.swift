@@ -48,17 +48,21 @@ struct DawarichView: View {
                 keyCard
             } else {
                 GlassSelection("Ansicht", selection: $section, values: SectionMode.allCases) { $0.rawValue }
+                periodControls
+                if let error = model.errorText {
+                    Label(error, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(tokens.palette.coral)
+                }
                 if section == .stats {
-                    if let stats = model.stats { statsCard(stats) }
+                    if model.loadedOnce && model.errorText == nil {
+                        PeriodInsights(model: model, title: periodTitle)
+                    }
+                    if let stats = model.stats { ServerInsights(stats: stats) }
                     else if model.loadedOnce { Text("Statistik derzeit nicht verfügbar") }
                 } else {
-                    periodControls
-                    if let error = model.errorText {
-                        Label(error, systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(tokens.palette.coral)
-                    }
                     content
                 }
+                APITelemetry(model: model)
                 if model.isLoading && !model.loadedOnce {
                     ProgressView("Standortdaten laden …")
                 }
@@ -75,8 +79,8 @@ struct DawarichView: View {
         .onChange(of: Selection(range: model.range, day: model.selectedDay)) {
             Task { await model.reload() }
         }
-        .task(id: live && phase == .active && section != .stats) {
-            guard live && phase == .active && section != .stats else { return }
+        .task(id: live && phase == .active) {
+            guard live && phase == .active else { return }
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(30)) } catch { return }
                 guard live, phase == .active, !Task.isCancelled else { return }
@@ -250,60 +254,9 @@ struct DawarichView: View {
         return parts.joined(separator: " · ")
     }
 
-    // MARK: Statistik
-
-    private func statsCard(_ stats: DawarichAPI.Stats) -> some View {
-        let year = Calendar.current.component(.year, from: Date())
-        let current = stats.yearlyStats.first { $0.year == year }
-        return SurfaceCard {
-            VStack(alignment: .leading, spacing: tokens.spacing.s) {
-                Kicker("Dawarich · Gesamter Zeitraum")
-                HStack(alignment: .top) {
-                    Metric(Self.km(stats.totalDistanceKm), label: "gesamt", color: tokens.palette.text)
-                    Spacer()
-                    Metric(Int(stats.totalCountriesVisited).formatted(.number.locale(Locale(identifier: "de_DE"))), label: stats.totalCountriesVisited == 1 ? "Land" : "Länder", color: tokens.palette.mint)
-                    Spacer()
-                    Metric(Int(stats.totalCitiesVisited).formatted(.number.locale(Locale(identifier: "de_DE"))), label: stats.totalCitiesVisited == 1 ? "Stadt" : "Städte", color: tokens.palette.mint)
-                }
-                Text("Serverwerte · unabhängig vom lokalen GPS-Filter").font(.caption).foregroundStyle(.secondary)
-                if let current {
-                    Text("\(String(year)): \(Self.km(current.totalDistanceKm)) insgesamt")
-                    Text("Monatliche Verteilung")
-                        .font(tokens.typography.meta)
-                        .foregroundStyle(tokens.palette.textMuted)
-                    MonthChart(values: current.months)
-                        .frame(height: 110)
-                }
-            }
-        }
-    }
-
     static func km(_ value: Double) -> String {
         let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(value < 100 ? 1 : 0))
         return value.formatted(format.locale(Locale(identifier: "de_DE"))) + " km"
-    }
-}
-
-private struct MonthChart: View {
-    let values: [Double]
-    @Environment(\.designTokens) private var tokens
-    private static let labels = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
-
-    var body: some View {
-        Chart {
-            ForEach(Array(values.enumerated()), id: \.offset) { index, value in
-                BarMark(x: .value("Monat", "\(index)"), y: .value("km", value))
-                    .foregroundStyle(tokens.palette.cyan.gradient)
-            }
-        }
-        .chartXAxis {
-            AxisMarks { value in
-                AxisValueLabel {
-                    if let raw = value.as(String.self), let index = Int(raw) { Text(Self.labels[index]) }
-                }
-            }
-        }
-        .chartYAxis { AxisMarks(position: .leading) }
     }
 }
 

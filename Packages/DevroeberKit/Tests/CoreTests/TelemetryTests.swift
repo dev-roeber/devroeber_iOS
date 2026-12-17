@@ -52,3 +52,30 @@ import Testing
         #expect(reloaded.series(for: "Diktat").measuredSlots(now: now) == 0)
     }
 }
+
+@Suite struct TelemetrySummaryTests {
+    @Test func separatesMissingStoppedAndFailedChecks() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var s = TelemetrySeries()
+        for (i, state) in ["online", "degraded", "offline", "unknown", "stopped"].enumerated() {
+            let item = ToolHealth(name: "demo", state: state, httpStatus: 200)
+            s.record(latencyMs: Double(i * 10), ok: item.level != .offline, at: now, tool: item)
+        }
+        s.record(latencyMs: 120, ok: true, at: now.addingTimeInterval(-7200))
+        let info = s.summary(now: now, hours: 1)
+        #expect(info.samples == 5 && info.measured == 1 && info.fields == 2)
+        #expect(info.online == 1 && info.degraded == 1 && info.stopped == 1)
+        #expect(info.failures == 1 && info.unknown == 1 && info.historical == 0)
+        #expect(info.median == 20 && info.p95 == 40 && info.average == 20)
+        #expect(info.lastStatus == 200 && info.lastLatency == 40)
+        #expect(s.summary(now: now).samples == 6)
+    }
+
+    @Test func oldStoredSlotsRemainReadable() throws {
+        let json = #"{"slots":{"100":{"samples":2,"failures":1,"latencies":[4,8]}}}"#
+        let series = try JSONDecoder().decode(TelemetrySeries.self, from: Data(json.utf8))
+        let result = series.summary(now: Date(timeIntervalSince1970: 180000))
+        #expect(result.median == 6 && result.historical == 1 && result.online == 0)
+        #expect(series.summary(now: Date(timeIntervalSince1970: 300000)).median == nil)
+    }
+}

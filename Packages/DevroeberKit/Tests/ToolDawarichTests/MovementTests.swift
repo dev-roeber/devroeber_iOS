@@ -70,3 +70,44 @@ import Testing
         #expect(journal.days[0].rows[0].portionKm == 2)
     }
 }
+
+@Suite struct InsightTests {
+    func samples(_ meters: [Double]) -> [DawarichAPI.Point] {
+        meters.enumerated().map { index, offset in
+            .init(id: index, latitude: offset / 111195, longitude: 0, timestamp: Double(index * 30), accuracy: 9)
+        }
+    }
+
+    @Test func noisyRestAndShortReturnTrip() {
+        let rest = [0.0, 3, -5, 6, 1, -3, 5, 42, 59, -2, 4, -7, 26, 28, 12, 0]
+        let stationary = Movement(samples(rest))
+        #expect(stationary.distanceKm == 0 && stationary.stops.count == 1)
+        let trip = Movement(samples(rest + [140, 280, 400, 280, 140] + rest))
+        #expect(trip.stops.count == 2)
+        #expect(trip.distanceKm > 0.75 && trip.distanceKm < 0.85)
+    }
+
+    @Test func accuracyAndGaps() {
+        var data = samples([0, 10, 20, 50])
+        data[0].accuracy = nil
+        data[1].accuracy = -1
+        data[3].accuracy = 33
+        data[3].timestamp = 3600
+        let q = TrackQuality(data)
+        #expect(q.gapCount == 1 && q.longestInterval == 3540)
+        #expect(q.accuracyMedian == 21 && q.accuracyP95 == 33)
+        #expect(q.precise == 1 && q.withAccuracy == 2)
+        #expect(q.hourly.reduce(0, +) == 4 && q.medianInterval == 30)
+        #expect(TrackQuality([]).medianInterval == nil)
+    }
+
+    @Test func requestTiming() async {
+        let metrics = FetchMetrics()
+        await metrics.record(resource: "timeline", bytes: 42, duration: .milliseconds(50), ok: true)
+        await metrics.record(resource: "points", bytes: 8, duration: .milliseconds(10), ok: false)
+        let info = await metrics.result
+        #expect(info.requests == 2 && info.failed == 1 && info.bytes == 50)
+        #expect(info.timelineWindows == 1 && info.pointPages == 1 && info.stats == 0)
+        #expect(info.milliseconds == 60 && info.slowest == 50)
+    }
+}
